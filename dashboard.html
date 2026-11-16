@@ -715,8 +715,8 @@
         const channel = new BroadcastChannel('pmi_forensic_channel');
 
         const BROKERS = [
-            'wss://broker.emqx.io:8084/mqtt',
-            'wss://broker.hivemq.com:8884/mqtt'
+            'wss://broker.hivemq.com:8884/mqtt',
+            'wss://broker.emqx.io:8084/mqtt'
         ];
         let currentBrokerIndex = 0;
 
@@ -820,6 +820,7 @@
 
                 const topicM2D = `pmi-forensic/room/${roomCode}/m2d`;
                 const topicD2M = `pmi-forensic/room/${roomCode}/d2m`;
+                const topicMeja = 'pmi-forensic/telkom/meja-01';
 
                 let timeoutTimer = setTimeout(() => {
                     if (mqttClient && !mqttClient.connected) tryConnectBroker(currentBrokerIndex + 1);
@@ -827,15 +828,18 @@
 
                 mqttClient.on('connect', () => {
                     clearTimeout(timeoutTimer);
-                    document.getElementById('bus-protocol').textContent = (currentBrokerIndex === 0 ? 'EMQX CLOUD' : 'HIVEMQ');
+                    document.getElementById('bus-protocol').textContent = (currentBrokerIndex === 0 ? 'HIVEMQ CLOUD' : 'EMQX CLOUD');
                     mqttClient.subscribe(topicM2D, { qos: 0 });
+                    mqttClient.subscribe('pmi-forensic/room/PMI-AUTO/m2d', { qos: 0 });
+                    mqttClient.subscribe(topicMeja, { qos: 0 });
                     mqttClient.publish(topicD2M, JSON.stringify({ tipe: 'CONNECT_ACCEPT', room: roomCode, kasus: kasusAktif }));
                 });
 
                 mqttClient.on('message', (topic, payload) => {
                     try {
                         const data = JSON.parse(payload.toString());
-                        handleIncomingMessage(data, 'Cloud MQTT');
+                        const src = topic === topicMeja ? 'HiveMQ Meja AR' : 'Cloud MQTT';
+                        handleIncomingMessage(data, src);
                     } catch(e) {}
                 });
 
@@ -876,6 +880,30 @@
 
         function handleIncomingMessage(data, source) {
             if (!data) return;
+
+            // ── Handshake Sinyal Balik dari HP AR Unity (ForensicSyncManager) ──
+            if (data.perintah === 'HP_ONLINE') {
+                setKoneksiStatus('connected', 'HP AR: TERHUBUNG (READY)');
+                const busMsg = document.getElementById('telemetry-bus-msg');
+                if (busMsg) {
+                    busMsg.textContent = '>>> SINYAL MASUK: HP AR Berhasil Terhubung!';
+                    busMsg.className = 'text-clinical font-bold';
+                }
+                if (mqttClient && mqttClient.connected) {
+                    mqttClient.publish('pmi-forensic/telkom/meja-01', JSON.stringify({ perintah: 'GANTI_KASUS', id_kasus: kasusAktif }));
+                }
+                return;
+            }
+
+            if (data.perintah === 'KASUS_TERPASANG') {
+                setKoneksiStatus('connected', `HP AR: AKTIF (KASUS 0${data.id_kasus})`);
+                const busMsg = document.getElementById('telemetry-bus-msg');
+                if (busMsg) {
+                    busMsg.textContent = `>>> KONFIRMASI HP: Tekstur Kasus 0${data.id_kasus} Sukses Diterapkan di AR!`;
+                    busMsg.className = 'text-clinical font-bold';
+                }
+                return;
+            }
 
             // ── Unity AR APK Telemetry Handling (WebDashboardSync.cs / Port 3000) ──
             if (data.caseId !== undefined || data.tipe === 'UNITY_TELEMETRY') {
@@ -949,6 +977,7 @@
             try { localStorage.setItem('pmi_message_to_mobile', JSON.stringify({ data, time: Date.now() })); } catch(e) {}
             if (mqttClient && mqttClient.connected) {
                 try { mqttClient.publish(`pmi-forensic/room/${roomCode}/d2m`, JSON.stringify(data)); } catch(e) {}
+                try { mqttClient.publish('pmi-forensic/telkom/meja-01', JSON.stringify({ perintah: 'GANTI_KASUS', id_kasus: data.kasus || kasusAktif })); } catch(e) {}
             }
         }
 
