@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tactical Forensic OS - Command Center</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: #0d0f12;
+            color: #e0e6ed;
+            font-family: 'Courier New', Courier, monospace;
+            padding: 24px;
+        }
+        .header {
+            border: 2px solid #2a303c;
+            background: #15181e;
+            padding: 20px;
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .title h1 { font-size: 22px; color: #00ffcc; letter-spacing: 1px; }
+        .title p { font-size: 13px; color: #8b9bb4; margin-top: 4px; }
+        .status-box { display: flex; gap: 15px; }
+        .badge {
+            padding: 8px 14px;
+            border: 2px solid #444;
+            font-size: 13px;
+            font-weight: bold;
+            background: #1c2026;
+        }
+        .badge.online { border-color: #00ff66; color: #00ff66; background: rgba(0, 255, 102, 0.1); }
+        .badge.waiting { border-color: #ffcc00; color: #ffcc00; background: rgba(255, 204, 0, 0.1); }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 24px;
+        }
+        .panel {
+            border: 2px solid #2a303c;
+            background: #15181e;
+            padding: 20px;
+        }
+        .panel h2 {
+            font-size: 16px;
+            color: #00ffcc;
+            border-bottom: 1px solid #2a303c;
+            padding-bottom: 10px;
+            margin-bottom: 16px;
+        }
+        .case-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 12px;
+        }
+        .case-btn {
+            background: #1c2026;
+            border: 2px solid #2a303c;
+            color: #fff;
+            padding: 15px;
+            text-align: left;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.15s;
+        }
+        .case-btn:hover {
+            border-color: #00ffcc;
+            transform: translate(-2px, -2px);
+            box-shadow: 4px 4px 0px #00ffcc;
+        }
+        .case-btn.active {
+            background: #00ffcc;
+            color: #000;
+            border-color: #00ffcc;
+            font-weight: bold;
+        }
+        .case-btn .case-id { font-size: 12px; opacity: 0.7; display: block; margin-bottom: 5px; }
+        .case-btn .case-name { font-size: 15px; font-weight: bold; }
+
+        .log-box {
+            background: #090a0c;
+            border: 1px solid #2a303c;
+            padding: 12px;
+            height: 220px;
+            overflow-y: auto;
+            font-size: 13px;
+            color: #00ff66;
+            line-height: 1.6;
+        }
+        .clinical-info {
+            margin-top: 15px;
+            padding: 12px;
+            border: 1px dashed #00ffcc;
+            background: rgba(0, 255, 204, 0.05);
+            font-size: 13px;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="title">
+            <h1>[AUTOPSY // TANATOLOGI] COMMAND CENTER</h1>
+            <p>CHANNEL: pmi-forensic/telkom/meja-01</p>
+        </div>
+        <div class="status-box">
+            <div id="webStatus" class="badge waiting">WEB BROKER: CONNECTING...</div>
+            <div id="arStatus" class="badge waiting">HP AR: MENUNGGU TOMBOL CONNECT...</div>
+        </div>
+    </div>
+
+    <div class="grid-container">
+        <!-- PANEL KIRI: PILIHAN 7 KASUS -->
+        <div class="panel">
+            <h2>1. PILIH SKENARIO TKP (KIRIM KE HP AR)</h2>
+            <div class="case-grid" id="caseButtons">
+                <!-- Tombol digenerate otomatis oleh JS -->
+            </div>
+
+            <div class="clinical-info" id="clinicalDetail">
+                Pilih salah satu skenario kasus di atas untuk memancarkan perubahan tekstur lebam & patologi ke aplikasi AR di HP secara real-time.
+            </div>
+        </div>
+
+        <!-- PANEL KANAN: LOG AKTIVITAS -->
+        <div class="panel">
+            <h2>2. TERMINAL TRANSMISI MQTT</h2>
+            <div class="log-box" id="logBox">
+                <div>[SYSTEM] Menyiapkan jaringan forensik...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- LIBRARY MQTT.JS -->
+    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+    <script>
+        // 1. DATA 7 KASUS (Pengganti Database)
+        const dataKasus = [
+            { id: 1, nama: "Kamar Mandi", patologi: "Lebam ungu di punggung, wajah pucat normal (Tanpa Prop 3D)" },
+            { id: 2, nama: "Gudang Pabrik", patologi: "Lebam di dada/perut depan, Kongesti wajah merah gelap" },
+            { id: 3, nama: "Kebun Terbuka", patologi: "Bercak hijau perut kanan & Marbling urat kehitaman" },
+            { id: 4, nama: "Tenggelam Air Tawar", patologi: "Lebam merah terang, Keriput air + PROP 3D BUSA PUTIH" },
+            { id: 5, nama: "Tenggelam Air Laut", patologi: "Kerak garam putih + PROP 3D BUSA KEMERAHAN" },
+            { id: 6, nama: "Gantung Diri", patologi: "Lebam ujung kaki, Petechiae mata + PROP 3D JEJAS TALI" },
+            { id: 7, nama: "Keracunan Metanol", patologi: "Lebam merah menyala, Sianosis bibir & ujung jari membiru" }
+        ];
+
+        // Buat tombol otomatis di layar
+        const btnContainer = document.getElementById('caseButtons');
+        dataKasus.forEach(k => {
+            const btn = document.createElement('button');
+            btn.className = 'case-btn';
+            btn.id = 'btn-kasus-' + k.id;
+            btn.innerHTML = `<span class="case-id">KASUS 0${k.id}</span><span class="case-name">${k.nama}</span>`;
+            btn.onclick = () => kirimKasusKeHP(k.id);
+            btnContainer.appendChild(btn);
+        });
+
+        function tulisLog(pesan) {
+            const logBox = document.getElementById('logBox');
+            const waktu = new Date().toLocaleTimeString();
+            logBox.innerHTML += `<div>[${waktu}] ${pesan}</div>`;
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+
+        // 2. KONEKSI KE BROKER HIVEMQ
+        const topic = 'pmi-forensic/telkom/meja-01';
+        const client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt');
+
+        client.on('connect', () => {
+            const webBadge = document.getElementById('webStatus');
+            webBadge.innerText = 'WEB BROKER: ONLINE';
+            webBadge.className = 'badge online';
+            
+            client.subscribe(topic);
+            tulisLog('Web terhubung ke server HiveMQ. Menunggu HP AR menekan tombol Connect...');
+        });
+
+        // 3. MENDENGARKAN SINYAL BALIK DARI HP AR
+        client.on('message', (topikMasuk, message) => {
+            try {
+                const data = JSON.parse(message.toString());
+                const arBadge = document.getElementById('arStatus');
+
+                if (data.perintah === "HP_ONLINE") {
+                    arBadge.innerText = 'HP AR: TERHUBUNG (READY)';
+                    arBadge.className = 'badge online';
+                    tulisLog('>>> SINYAL MASUK: Aplikasi HP AR berhasil menekan tombol Connect!');
+                } 
+                else if (data.perintah === "KASUS_TERPASANG") {
+                    arBadge.innerText = 'HP AR: AKTIF (KASUS 0' + data.id_kasus + ')';
+                    arBadge.className = 'badge online';
+                    tulisLog('>>> KONFIRMASI HP: Tekstur 3D Kasus 0' + data.id_kasus + ' sukses diterapkan di AR!');
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        });
+
+        // 4. FUNGSI KIRIM PERINTAH GANTI KASUS KE HP
+        function kirimKasusKeHP(nomor) {
+            // Highlight tombol yang aktif
+            document.querySelectorAll('.case-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('btn-kasus-' + nomor).classList.add('active');
+
+            // Tampilkan detail di web
+            const info = dataKasus.find(k => k.id === nomor);
+            document.getElementById('clinicalDetail').innerHTML = 
+                `<strong>[KASUS 0${info.id}: ${info.nama.toUpperCase()}]</strong><br>Visual AR yang dikirim: ${info.patologi}`;
+
+            // Kirim JSON ke Unity
+            const payload = {
+                perintah: "GANTI_KASUS",
+                id_kasus: nomor
+            };
+            client.publish(topic, JSON.stringify(payload));
+            tulisLog(`Mengirim instruksi: GANTI_KASUS -> Kasus 0${nomor} (${info.nama})`);
+        }
+    </script>
+</body>
+</html>
