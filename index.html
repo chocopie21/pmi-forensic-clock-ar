@@ -1,1151 +1,1319 @@
 <!DOCTYPE html>
-<html lang="id" class="scroll-smooth">
+<html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PMI Forensic Clock AR — Pecahkan Misteri Kematian</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            electric: '#4370E7',
-            neon: '#D0F66F',
-            crimson: '#DC2626',
-            dark: '#0B0F1A',
-            slate: { 850: '#141B2D', 900: '#0F172A', 950: '#080D1B' }
-          },
-          fontFamily: {
-            mono: ['"JetBrains Mono"', 'monospace'],
-            sans: ['"Inter"', 'system-ui', 'sans-serif'],
-          },
-        },
-      },
-    }
-  </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PMI Forensic Clock AR: Investigasi Medikolegal</title>
+  <meta name="description" content="Platform pembelajaran forensik kedokteran yang memadukan papan anatomi fisik, pemindai Augmented Reality, dan kalkulasi Nomogram Henssge.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Rethink+Sans:wght@600;700&display=swap" rel="stylesheet">
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
+/* Hallmark · shape: Workbench · genre: modern-minimal · theme: custom · redesign: full · job: try · idea: "An Apple macOS Dark Navy clinical instrument page where the interactive anatomy blueprint board sits live in the hero beside calm medical typography" · vibe: "Midnight navy macOS medical studio"
+ * paper: oklch(15% 0.028 255) · accent: oklch(58% 0.2 254) · display: Rethink Sans · body: Figtree · hero: Stage split with the interactive 4-slot anatomy board on the right · nav: top bar with wordmark, section links, and primary action · footer: institutional masthead with accreditation logos · imagery: product · signature: the interactive 4-slot anatomy blueprint board in the hero
+ * axes: dark/grotesk-sans/chromatic-blue · posture: restrained · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 · weakest: R, removed particle canvas, cursor glow, boot loader, scanlines, typewriter, and 3D tilt cards so the clinical board leads without noise */
+/* Hallmark · dropped https://cdn.tailwindcss.com, cursor-glow, n, particles, scroll-progress, typewriter, #particles, #cursor-glow, #scroll-progress, #typewriter, #n · removed decorative AI animations per user request while keeping institutional startup loader */
+@import url("./tokens.css");
+@import url("./base.css");
 
-    /* ── Loading Screen ── */
-    #loader {
-      position: fixed; inset: 0; z-index: 99999;
-      background: radial-gradient(circle at center, #0F172A 0%, #060911 100%);
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      transition: opacity 0.7s cubic-bezier(0.4,0,0.2,1), visibility 0.7s;
-      padding: 1.5rem;
-    }
-    #loader.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
-    .loader-grid-bg {
-      position: absolute; inset: 0; pointer-events: none;
-      background-image: 
-        linear-gradient(to right, rgba(59, 130, 246, 0.08) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(59, 130, 246, 0.08) 1px, transparent 1px);
-      background-size: 32px 32px;
-      mask-image: radial-gradient(circle at center, black 40%, transparent 85%);
-      -webkit-mask-image: radial-gradient(circle at center, black 40%, transparent 85%);
-    }
+/* Apple/macOS Startup Loader */
+.loader-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-toast);
+  background: var(--color-paper-2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-lg);
+  cursor: pointer;
+  transition: opacity var(--dur-long) var(--ease-out);
+}
 
-    /* ── Scroll Progress Bar ── */
-    #scroll-progress {
-      position: fixed; top: 0; left: 0; height: 3px; z-index: 99998;
-      background: linear-gradient(90deg, #4370E7, #D0F66F);
-      width: 0; transition: width 0.1s linear;
-      box-shadow: 0 0 10px rgba(67,112,231,0.5);
-    }
+.loader-card {
+  width: 100%;
+  max-width: 440px;
+  padding: var(--space-xl);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-lg);
+}
 
-    /* ── Grain ── */
-    body::before {
-      content: ''; position: fixed; inset: 0;
-      pointer-events: none; z-index: 9998; opacity: 0.025;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-      background-repeat: repeat; background-size: 200px 200px;
-    }
+.loader-logos {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-md);
+  width: 100%;
+  padding: var(--space-sm) var(--space-md);
+  background: var(--color-logo-plate);
+  border-radius: var(--radius-inner);
+}
 
-    /* ── Scrollbar ── */
-    ::-webkit-scrollbar { width: 5px; }
-    ::-webkit-scrollbar-track { background: #0B0F1A; }
-    ::-webkit-scrollbar-thumb { background: #4370E7; border-radius: 5px; }
+.loader-logo-img {
+  height: var(--space-xl);
+  width: auto;
+  object-fit: contain;
+}
 
-    /* ── Particle canvas ── */
-    #particles { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.loader-logo-divider {
+  width: var(--rule-hair);
+  height: var(--space-lg);
+  background: var(--color-rule);
+}
 
-    /* ── Cursor glow (desktop only) ── */
-    #cursor-glow {
-      position: fixed; width: 300px; height: 300px; border-radius: 50%;
-      pointer-events: none; z-index: 1;
-      background: radial-gradient(circle, rgba(67,112,231,0.06) 0%, transparent 70%);
-      transform: translate(-50%, -50%);
-      transition: opacity 0.3s;
-      opacity: 0;
-    }
-    body:hover #cursor-glow { opacity: 1; }
+.loader-brand-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
 
-    /* ── Reveal animations ── */
-    .reveal {
-      opacity: 0; transform: translateY(40px);
-      transition: opacity 0.8s cubic-bezier(0.16,1,0.3,1), transform 0.8s cubic-bezier(0.16,1,0.3,1);
-    }
-    .reveal.visible { opacity: 1; transform: translateY(0); }
-    .reveal-left {
-      opacity: 0; transform: translateX(-40px);
-      transition: opacity 0.8s cubic-bezier(0.16,1,0.3,1), transform 0.8s cubic-bezier(0.16,1,0.3,1);
-    }
-    .reveal-left.visible { opacity: 1; transform: translateX(0); }
-    .reveal-right {
-      opacity: 0; transform: translateX(40px);
-      transition: opacity 0.8s cubic-bezier(0.16,1,0.3,1), transform 0.8s cubic-bezier(0.16,1,0.3,1);
-    }
-    .reveal-right.visible { opacity: 1; transform: translateX(0); }
-    .reveal-scale {
-      opacity: 0; transform: scale(0.9);
-      transition: opacity 0.8s cubic-bezier(0.16,1,0.3,1), transform 0.8s cubic-bezier(0.16,1,0.3,1);
-    }
-    .reveal-scale.visible { opacity: 1; transform: scale(1); }
+.loader-brand-title {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  color: var(--color-ink);
+}
 
-    /* ── 3D Tilt card ── */
-    .tilt-card {
-      transform-style: preserve-3d; perspective: 800px;
-      transition: transform 0.15s ease-out, box-shadow 0.3s ease;
-    }
-    .tilt-card .tilt-inner { transform: translateZ(20px); }
+.loader-brand-sub {
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+}
 
-    /* ── Glow pulse ── */
-    @keyframes glow-pulse {
-      0%, 100% { box-shadow: 0 0 20px rgba(67,112,231,0.1); }
-      50% { box-shadow: 0 0 40px rgba(67,112,231,0.25), 0 0 80px rgba(67,112,231,0.08); }
-    }
-    .glow-card:hover { animation: glow-pulse 2s ease-in-out infinite; }
+.loader-progress-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
 
-    /* ── Scanline ── */
-    @keyframes scanline {
-      0% { transform: translateY(-100%); }
-      100% { transform: translateY(100vh); }
-    }
-    .scanline-effect::after {
-      content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 6px;
-      background: linear-gradient(to bottom, transparent, rgba(67,112,231,0.12), transparent);
-      animation: scanline 5s linear infinite; pointer-events: none;
-    }
+.loader-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  font-size: var(--text-xs);
+  color: var(--color-ink-2);
+}
 
-    /* ── Text glow ── */
-    .text-glow-neon { text-shadow: 0 0 10px rgba(208,246,111,0.5), 0 0 40px rgba(208,246,111,0.15); }
-    .text-glow-electric { text-shadow: 0 0 10px rgba(67,112,231,0.5), 0 0 40px rgba(67,112,231,0.15); }
+.loader-track {
+  width: 100%;
+  height: var(--space-2xs);
+  background: var(--color-paper-3);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
 
-    /* ── Step connector ── */
-    .step-line { position: relative; }
-    .step-line::before {
-      content: ''; position: absolute; left: 24px; top: 56px; bottom: -8px; width: 2px;
-      background: linear-gradient(to bottom, #4370E7, transparent);
-    }
+.loader-fill {
+  width: 100%;
+  height: 100%;
+  background: var(--color-accent);
+  border-radius: var(--radius-pill);
+  transform-origin: left center;
+  transform: scaleX(0.08);
+  transition: transform var(--dur-short) var(--ease-out);
+}
 
-    /* ── Magnetic button ── */
-    .magnetic-btn {
-      transition: transform 0.2s cubic-bezier(0.33,1,0.68,1);
-      position: relative; overflow: hidden;
-    }
-    .magnetic-btn .btn-ripple {
-      position: absolute; border-radius: 50%;
-      background: rgba(255,255,255,0.15);
-      transform: scale(0); animation: ripple-expand 0.6s ease-out forwards;
-      pointer-events: none;
-    }
-    @keyframes ripple-expand { to { transform: scale(4); opacity: 0; } }
+.loader-foot {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
 
-    /* ── Card hover reveal ── */
-    .case-card .case-overlay { opacity: 0; transition: opacity 0.4s ease; }
-    .case-card:hover .case-overlay { opacity: 1; }
+/* Navigation */
+.site-nav {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky-nav);
+  background: var(--color-paper-2);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
 
-    /* ── Grid background ── */
-    .grid-bg {
-      background-image:
-        linear-gradient(rgba(67,112,231,0.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(67,112,231,0.04) 1px, transparent 1px);
-      background-size: 50px 50px;
-    }
+.nav-inner {
+  max-width: var(--container);
+  margin-inline: auto;
+  padding: var(--space-sm) var(--gutter);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-lg);
+}
 
-    /* ── Float animation ── */
-    @keyframes float {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-12px); }
-    }
-    .float-anim { animation: float 4s ease-in-out infinite; }
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  text-decoration: none;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-md);
+  color: var(--color-ink);
+  white-space: nowrap;
+}
 
-    /* ── Bento card ── */
-    .bento-card {
-      background: linear-gradient(135deg, rgba(20,27,45,0.9), rgba(15,23,42,0.95));
-      border: 1px solid rgba(67,112,231,0.12);
-      backdrop-filter: blur(12px);
-      transition: all 0.5s cubic-bezier(0.16,1,0.3,1);
-    }
-    .bento-card:hover {
-      border-color: rgba(67,112,231,0.45);
-      background: linear-gradient(135deg, rgba(20,27,45,1), rgba(15,23,42,1));
-    }
+.wordmark-logo {
+  width: var(--space-xl);
+  height: var(--space-xl);
+  border-radius: var(--radius-control);
+  object-fit: contain;
+  background: var(--color-paper-3);
+  padding: var(--space-3xs);
+  border: var(--rule-hair) solid var(--color-rule);
+}
 
-    /* ── Badge variants ── */
-    .badge-forensic { background: rgba(220,38,38,0.12); border: 1px solid rgba(220,38,38,0.25); color: #FCA5A5; }
-    .badge-tech { background: rgba(67,112,231,0.12); border: 1px solid rgba(67,112,231,0.25); color: #93B4FF; }
-    .badge-neon { background: rgba(208,246,111,0.12); border: 1px solid rgba(208,246,111,0.25); color: #D0F66F; }
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+}
 
-    /* ── Typewriter cursor ── */
-    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
-    .tw-cursor { display: inline-block; width: 3px; height: 1em; background: #4370E7; margin-left: 2px; animation: blink 1s step-end infinite; vertical-align: text-bottom; }
+.nav-link {
+  text-decoration: none;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-ink-2);
+  white-space: nowrap;
+  transition: color var(--dur-micro) var(--ease-out);
+}
 
-    /* ── Nav blur ── */
-    .nav-blur {
-      background: rgba(11,15,26,0.75);
-      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-    }
+.nav-link:hover {
+  color: var(--color-ink);
+}
 
-    /* ── Tooltip ── */
-    .tooltip-trigger { position: relative; }
-    .tooltip-trigger .tooltip {
-      position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%) scale(0.9);
-      background: rgba(20,27,45,0.95); border: 1px solid rgba(67,112,231,0.3);
-      color: #93B4FF; font-size: 11px; font-family: 'JetBrains Mono', monospace;
-      padding: 6px 12px; border-radius: 8px; white-space: nowrap;
-      opacity: 0; pointer-events: none;
-      transition: all 0.3s cubic-bezier(0.16,1,0.3,1);
-      backdrop-filter: blur(10px);
-    }
-    .tooltip-trigger:hover .tooltip { opacity: 1; transform: translateX(-50%) scale(1); }
+@media (max-width: 48rem) {
+  .nav-links {
+    display: none;
+  }
+}
 
-    /* ── Smooth counter ── */
-    .counter-num { font-variant-numeric: tabular-nums; }
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
 
-    /* ── Marquee ── */
-    @keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
-    .marquee-track { animation: marquee 30s linear infinite; }
-    .marquee-track:hover { animation-play-state: paused; }
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  height: var(--space-2xl);
+  padding-inline: var(--space-lg);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  border: var(--rule-hair) solid var(--color-rule);
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out), opacity var(--dur-micro) var(--ease-out);
+}
 
-    /* ── Accordion ── */
-    .accordion-body { max-height: 0; overflow: hidden; transition: max-height 0.5s cubic-bezier(0.16,1,0.3,1), padding 0.3s; }
-    .accordion-body.open { max-height: 500px; }
-    .accordion-icon { transition: transform 0.3s ease; }
-    .accordion-icon.rotated { transform: rotate(45deg); }
+.btn:hover {
+  background: var(--color-paper-3);
+}
 
-    /* ── Parallax ── */
-    .parallax-slow { will-change: transform; }
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  border-color: var(--color-accent);
+}
+
+.btn-primary:hover {
+  background: color-mix(in oklab, var(--color-accent) 88%, var(--color-ink));
+}
+
+.btn-nav {
+  height: var(--space-xl);
+  padding-inline: var(--space-md);
+}
+
+/* Hero Section (Stage Posture) */
+.hero-section {
+  max-width: var(--container);
+  margin-inline: auto;
+  padding: var(--space-2xl) var(--gutter) var(--space-3xl);
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: var(--space-2xl);
+  align-items: center;
+}
+
+@media (max-width: 60rem) {
+  .hero-section {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: var(--space-xl) var(--space-2xl);
+  }
+}
+
+.hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.inst-pill-row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-xs) var(--space-md);
+  background: var(--color-logo-plate);
+  border-radius: var(--radius-pill);
+  width: fit-content;
+}
+
+.inst-pill-logo {
+  height: var(--space-lg);
+  width: auto;
+  object-fit: contain;
+}
+
+.inst-pill-sep {
+  width: var(--rule-hair);
+  height: var(--space-md);
+  background: var(--color-rule);
+}
+
+.hero-headline {
+  font-size: var(--text-display);
+  line-height: 1.06;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.hero-lede {
+  font-size: var(--text-lead);
+  color: var(--color-ink-2);
+  max-width: 54ch;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+/* Signature Hero Instrument: Interactive Blueprint Board */
+.blueprint-stage {
+  background: var(--color-paper-2);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-card);
+  padding: var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.stage-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding-bottom: var(--space-sm);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+
+.stage-title {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.stage-tag {
+  font-size: var(--text-xs);
+  color: var(--color-accent-text);
+  background: var(--color-accent-soft);
+  padding: var(--space-3xs) var(--space-xs);
+  border-radius: var(--radius-control);
+  font-weight: 600;
+}
+
+.slot-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+
+.slot-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  padding: var(--space-md);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-inner);
+}
+
+.slot-card-top {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3xs);
+}
+
+.slot-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-accent-text);
+  white-space: nowrap;
+  cursor: pointer;
+  width: fit-content;
+}
+
+.slot-action-btn:hover {
+  text-decoration: underline;
+}
+
+.slot-title {
+  font-weight: 600;
+  font-size: var(--text-sm);
+  color: var(--color-ink);
+}
+
+.slot-sub {
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+
+.stage-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding-top: var(--space-xs);
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+
+.stage-metrics {
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+}
+
+.metric-item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2xs);
+}
+
+.metric-val {
+  font-family: var(--font-outlier);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: var(--text-lg);
+  color: var(--color-ink);
+}
+
+.metric-lbl {
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+
+/* Section Layout & Rhythm */
+.section-block {
+  max-width: var(--container);
+  margin-inline: auto;
+  padding: var(--section-gap-s) var(--gutter) 0;
+}
+
+.section-band {
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  border-top: var(--rule-hair) solid var(--color-rule);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+  margin-top: var(--section-gap);
+  padding-block: var(--space-3xl);
+}
+
+.section-band-inner {
+  max-width: var(--container);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-bottom: var(--space-xl);
+}
+
+.section-title {
+  font-size: var(--text-section);
+  line-height: 1.12;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.section-lede {
+  font-size: var(--text-md);
+  color: var(--color-ink-2);
+  max-width: 52ch;
+}
+
+/* Asymmetric Component Spec Layout (Section 1) */
+.comp-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+  gap: var(--gap-columns);
+}
+
+@media (max-width: 56rem) {
+  .comp-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.comp-table-panel {
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-card);
+  padding: var(--space-lg);
+}
+
+.spec-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-md);
+  align-items: center;
+  padding: var(--space-md) 0;
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+
+.spec-row:first-child {
+  padding-top: 0;
+}
+
+.spec-row:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.spec-num {
+  font-family: var(--font-outlier);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-accent-text);
+}
+
+.spec-title {
+  font-size: var(--text-md);
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.spec-desc {
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+}
+
+.comp-side-panel {
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-card);
+  padding: var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-lg);
+}
+
+.platform-links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.platform-link-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  background: var(--color-paper);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-inner);
+  text-decoration: none;
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+.platform-link-row:hover {
+  background: var(--color-paper-3);
+}
+
+/* Flow Accordion (Section 2) */
+.steps-list {
+  display: flex;
+  flex-direction: column;
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+
+.step-item {
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+
+.accordion-trigger {
+  width: 100%;
+  padding: var(--space-lg) 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-md);
+  align-items: center;
+  cursor: pointer;
+}
+
+.accordion-body {
+  display: none;
+  padding: 0 0 var(--space-lg) 0;
+}
+
+.step-heading {
+  font-size: var(--text-title);
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.step-summary {
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+  margin-top: var(--space-3xs);
+}
+
+.accordion-icon {
+  color: var(--color-muted);
+  transition: transform var(--dur-short) var(--ease-out);
+}
+
+.accordion-icon.rotated {
+  transform: rotate(45deg);
+}
+
+.accordion-body.open {
+  display: block;
+}
+
+.step-detail-list {
+  margin: 0;
+  padding-left: var(--space-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+}
+
+/* 7 Clinical Cases Carousel (Section 3) */
+.carousel-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.icon-btn {
+  width: var(--space-xl);
+  height: var(--space-xl);
+  border-radius: var(--radius-control);
+  border: var(--rule-hair) solid var(--color-rule);
+  background: transparent;
+  color: var(--color-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+}
+
+.icon-btn:hover {
+  background: var(--color-paper-3);
+}
+
+.icon-btn:active {
+  transform: translateY(1px);
+}
+
+.carousel-viewport {
+  overflow: hidden;
+}
+
+.cases-track {
+  display: flex;
+  gap: var(--space-md);
+  transition: transform var(--dur-long) var(--ease-out);
+}
+
+.case-card {
+  flex: 0 0 320px;
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-card);
+  padding: var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-md);
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+.case-card:hover {
+  background: var(--color-paper-3);
+}
+
+.case-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+}
+
+.case-title {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--color-ink);
+  margin-block: var(--space-xs);
+}
+
+.case-desc {
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+}
+
+.case-link {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-accent-text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.dots-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  margin-top: var(--space-lg);
+}
+
+.case-dot {
+  width: var(--space-xs);
+  height: var(--space-xs);
+  border-radius: var(--radius-pill);
+  border: none;
+  background: var(--color-rule);
+  padding: 0;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+}
+
+.case-dot.is-active {
+  background: var(--color-accent);
+  transform: scale(1.25);
+}
+
+/* Footer */
+.site-footer {
+  margin-top: var(--section-gap);
+  border-top: var(--rule-hair) solid var(--color-rule);
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  padding-block: var(--space-2xl);
+}
+
+.footer-inner {
+  max-width: var(--container);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-lg);
+}
+
+.footer-logos {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-xs) var(--space-md);
+  background: var(--color-logo-plate);
+  border-radius: var(--radius-inner);
+}
+
+.footer-logo-img {
+  height: var(--space-xl);
+  width: auto;
+  object-fit: contain;
+}
+
+.footer-meta {
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+
+/* Blueprint Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  background: var(--color-overlay);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-md);
+}
+
+.modal-sheet {
+  background: var(--color-paper-2);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-card);
+  padding: var(--space-lg);
+  width: 100%;
+  max-width: 640px;
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding-bottom: var(--space-sm);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+  margin-bottom: var(--space-md);
+}
+
+.bp-diagram-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-xs);
+  margin-block: var(--space-md);
+}
+
+@media (max-width: 40rem) {
+  .bp-diagram-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.bp-slot-box {
+  padding: var(--space-sm);
+  background: var(--color-paper);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-control);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3xs);
+}
+
+.bp-slot-box.is-highlighted {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
   </style>
 </head>
+<body>
 
-<body class="bg-dark text-white font-sans overflow-x-hidden">
-
-  <!-- ═══ LOADING SCREEN (INSTITUTIONAL & FORENSIC AR BOOT) ═══ -->
-  <div id="loader" onclick="dismissLoader()">
-    <div class="loader-grid-bg"></div>
-    
-    <div class="relative z-10 w-full max-w-lg bg-slate-900/95 border border-slate-700/60 rounded-2xl p-6 sm:p-8 shadow-2xl backdrop-blur-xl flex flex-col items-center text-center">
-      
-      <!-- Tactical Corner Ticks -->
-      <div class="absolute top-2 left-2 w-3 h-3 border-t-2 border-l-2 border-cyan-400 pointer-events-none"></div>
-      <div class="absolute top-2 right-2 w-3 h-3 border-t-2 border-r-2 border-cyan-400 pointer-events-none"></div>
-      <div class="absolute bottom-2 left-2 w-3 h-3 border-b-2 border-l-2 border-cyan-400 pointer-events-none"></div>
-      <div class="absolute bottom-2 right-2 w-3 h-3 border-b-2 border-r-2 border-cyan-400 pointer-events-none"></div>
-
-      <!-- 3 LOGOS BERJEJER 1 BARIS & DI TENGAH -->
-      <div class="w-full bg-white rounded-xl sm:rounded-2xl px-3 py-3 sm:px-6 sm:py-3.5 shadow-xl border border-slate-200/60 flex items-center justify-center gap-2.5 sm:gap-5 flex-nowrap overflow-hidden">
-        <!-- Logo 1: Telkom University -->
-        <img src="assets/logo-telkom-university.png" alt="Telkom University" class="h-9 sm:h-11 max-w-[90px] sm:max-w-none w-auto object-contain shrink-0">
-        
-        <div class="h-7 sm:h-8 w-px bg-slate-200 shrink-0"></div>
-        
-        <!-- Logo 2: Fakultas Kedokteran -->
-        <img src="assets/logo-fakultas-kedokteran.png" alt="Fakultas Kedokteran Telkom University" class="h-7 sm:h-9 max-w-[140px] sm:max-w-none w-auto object-contain shrink-0">
-        
-        <div class="h-7 sm:h-8 w-px bg-slate-200 shrink-0"></div>
-        
-        <!-- Logo 3: Tim A.U.T.O.P.S.Y. -->
-        <img src="assets/logo-team-autopsy.png" alt="Tim A.U.T.O.P.S.Y." class="h-8 sm:h-10 max-w-[45px] sm:max-w-none w-auto object-contain shrink-0">
+  <!-- Institutional & Forensic Startup Loader (Apple/macOS Style) -->
+  <div id="loader" class="loader-backdrop" onclick="dismissLoader()">
+    <div class="loader-card">
+      <div class="loader-logos">
+        <img src="assets/logo-telkom-university.png" alt="Telkom University" class="loader-logo-img">
+        <div class="loader-logo-divider"></div>
+        <img src="assets/logo-fakultas-kedokteran.png" alt="Fakultas Kedokteran Telkom University" class="loader-logo-img">
+        <div class="loader-logo-divider"></div>
+        <img src="assets/logo-team-autopsy.png" alt="Tim Autopsy" class="loader-logo-img">
       </div>
 
-      <!-- Simulation Meta Title -->
-      <div class="mt-5">
-        <div class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-[10px] font-mono tracking-wider mb-1.5">
-          <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></span>
-          <span>FK TELKOM UNIVERSITY × TIM A.U.T.O.P.S.Y.</span>
-        </div>
-        <h1 class="text-lg sm:text-xl font-mono font-black tracking-wider text-white">PMI FORENSIC CLOCK AR</h1>
-        <p class="text-[11px] text-slate-400 font-mono mt-0.5">Post-Mortem Interval Determination Platform</p>
+      <div class="loader-brand-block">
+        <div class="loader-brand-title">PMI Forensic Clock AR</div>
+        <p class="loader-brand-sub">Fakultas Kedokteran Telkom University, Tim A.U.T.O.P.S.Y.</p>
       </div>
 
-      <!-- Progress Bar & Forensic Status -->
-      <div class="w-full mt-6">
-        <div class="flex justify-between items-center text-[10px] sm:text-[11px] font-mono mb-1.5">
-          <span id="loader-status-text" class="text-cyan-400 font-semibold truncate max-w-[280px]">MEMUAT PROTOKOL FORENSIK...</span>
-          <span id="loader-percent" class="font-bold text-white ml-2">0%</span>
+      <div class="loader-progress-wrap">
+        <div class="loader-status-row">
+          <span id="loader-status-text">Memuat protokol medikolegal…</span>
+          <span id="loader-percent" class="num font-bold">0%</span>
         </div>
-        <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden border border-slate-700/60 p-[1px]">
-          <div id="loader-progress-bar" class="h-full bg-gradient-to-r from-blue-600 via-cyan-400 to-emerald-400 rounded-full transition-all duration-200" style="width: 0%;"></div>
+        <div class="loader-track">
+          <div id="loader-progress-bar" class="loader-fill"></div>
         </div>
       </div>
 
-      <!-- Subtitle / Skip Trigger -->
-      <div class="mt-4 flex items-center justify-between w-full text-[9px] font-mono text-slate-500">
-        <span>FK TELKOM UNIVERSITY</span>
-        <span class="text-slate-400 hover:text-white transition cursor-pointer select-none">KLIK / ENTER UNTUK LEWATI ↵</span>
+      <div class="loader-foot">
+        <span>Platform Praktikum Forensik</span>
+        <span>Klik atau tekan Enter untuk masuk</span>
       </div>
-
     </div>
   </div>
 
-  <!-- ═══ SCROLL PROGRESS ═══ -->
-  <div id="scroll-progress"></div>
-
-  <!-- ═══ CURSOR GLOW ═══ -->
-  <div id="cursor-glow"></div>
-
-  <!-- ═══ PARTICLE CANVAS ═══ -->
-  <canvas id="particles"></canvas>
-
-  <!-- ═══ NAVIGATION ═══ -->
-  <nav id="navbar" class="fixed top-0 left-0 w-full z-50 nav-blur border-b border-white/5 transition-all duration-500 -translate-y-full">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-16">
-      <a href="#" class="flex items-center gap-2 group">
-        <div class="w-8 h-8 rounded-lg bg-electric/20 border border-electric/40 flex items-center justify-center group-hover:bg-electric/30 group-hover:scale-110 transition-all duration-300">
-          <svg class="w-4 h-4 text-electric" fill="currentColor" viewBox="0 0 20 20"><path d="M10 2a8 8 0 100 16 8 8 0 000-16zm1 11H9v-2h2v2zm0-4H9V5h2v4z"/></svg>
-        </div>
-        <span class="font-bold text-sm tracking-widest text-white/80 group-hover:text-white transition-colors">PMI<span class="text-electric">CLOCK</span></span>
+  <!-- Top Navigation -->
+  <nav id="navbar" class="site-nav">
+    <div class="nav-inner">
+      <a href="#hero" class="wordmark">
+        <img src="assets/logo-team-autopsy.png" alt="Tim Autopsy" class="wordmark-logo">
+        <span>PMI Forensic Clock</span>
       </a>
-      <div class="hidden md:flex items-center gap-8 text-sm text-white/50">
-        <a href="#komponen" class="relative hover:text-electric transition-colors duration-300 py-1 group">
-          Komponen
-          <span class="absolute bottom-0 left-0 w-0 h-px bg-electric transition-all duration-300 group-hover:w-full"></span>
-        </a>
-        <a href="#cara-bermain" class="relative hover:text-electric transition-colors duration-300 py-1 group">
-          Cara Bermain
-          <span class="absolute bottom-0 left-0 w-0 h-px bg-electric transition-all duration-300 group-hover:w-full"></span>
-        </a>
-        <a href="#kasus" class="relative hover:text-electric transition-colors duration-300 py-1 group">
-          Studi Kasus
-          <span class="absolute bottom-0 left-0 w-0 h-px bg-electric transition-all duration-300 group-hover:w-full"></span>
-        </a>
+
+      <div class="nav-links">
+        <a href="#komponen" class="nav-link">Perangkat Lab</a>
+        <a href="#cara-bermain" class="nav-link">Alur Investigasi</a>
+        <a href="#kasus" class="nav-link">Studi Kasus</a>
       </div>
-      <a href="dashboard.html" class="hidden sm:inline-flex magnetic-btn items-center gap-2 px-4 py-2 rounded-lg bg-electric/15 border border-electric/40 text-electric text-sm font-semibold hover:bg-electric hover:text-white hover:scale-105 transition-all duration-300 shadow-[0_0_15px_rgba(67,112,231,0.2)]">
-        <span class="w-2 h-2 rounded-full bg-neon animate-pulse"></span>
-        Mulai Investigasi
-        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
-      </a>
+
+      <div class="nav-actions">
+        <a href="dashboard.html" class="btn btn-primary btn-nav">Mulai Investigasi</a>
+      </div>
     </div>
   </nav>
 
-  <!-- ═══ HERO SECTION ═══ -->
-  <section id="hero" class="relative min-h-screen flex items-center justify-center grid-bg scanline-effect overflow-hidden">
-    <div class="absolute top-1/4 -left-32 w-96 h-96 bg-electric/8 rounded-full blur-[140px] parallax-slow" data-speed="0.02"></div>
-    <div class="absolute bottom-1/4 -right-32 w-80 h-80 bg-crimson/6 rounded-full blur-[120px] parallax-slow" data-speed="0.03"></div>
-    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-neon/[0.02] rounded-full blur-[160px]"></div>
-
-    <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 text-center pt-24 pb-16">
-      <!-- Tag -->
-      <div class="reveal inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-electric/10 border border-electric/20 text-electric text-xs font-mono tracking-wider mb-8 float-anim" style="transition-delay:0.2s">
-        <span class="w-2 h-2 rounded-full bg-electric animate-pulse"></span>
-        HYBRID BOARDGAME & SMART LAB SYSTEM
+  <!-- Hero Section -->
+  <section id="hero" class="hero-section">
+    <div class="hero-copy">
+      <div class="inst-pill-row">
+        <img src="assets/logo-telkom-university.png" alt="Telkom University" class="inst-pill-logo">
+        <div class="inst-pill-sep"></div>
+        <img src="assets/logo-fakultas-kedokteran.png" alt="Fakultas Kedokteran Telkom University" class="inst-pill-logo">
       </div>
 
-      <!-- Main headline -->
-      <h1 class="text-5xl sm:text-7xl lg:text-8xl font-black tracking-tight leading-[0.9] mb-6">
-        <span class="block reveal text-white" style="transition-delay:0.3s">PMI</span>
-        <span class="block reveal text-electric text-glow-electric" style="transition-delay:0.45s">FORENSIC</span>
-        <span class="block reveal text-white" style="transition-delay:0.6s">CLOCK <span class="text-neon text-glow-neon">AR</span></span>
-      </h1>
+      <h1 class="hero-headline">Penentuan waktu kematian dengan presisi klinis.</h1>
 
-      <!-- Sub-headline with typewriter -->
-      <p class="reveal text-lg sm:text-xl font-light text-white/60 max-w-2xl mx-auto mb-4 tracking-wide" style="transition-delay:0.75s">
-        <span id="typewriter"></span><span class="tw-cursor"></span>
+      <p class="hero-lede">
+        Integrasi papan anatomi fisik, pemindai Augmented Reality, dan kalkulasi Nomogram Henssge.
       </p>
 
-      <!-- Description -->
-      <p class="reveal text-sm sm:text-base text-white/40 max-w-3xl mx-auto mb-10 leading-relaxed" style="transition-delay:0.9s">
-        Gim investigasi forensik interaktif yang memadukan <span class="text-white/80 font-medium">papan fisik (Blueprint Anatomi)</span>, aplikasi <span class="text-electric/90 font-medium">Augmented Reality di smartphone</span>, dan <span class="text-neon/90 font-medium">Web Dashboard di laptop</span>. Model 3D tubuh manusia auto-sinkron berbaring di atas papan sesuai 7 skenario kasus TKP untuk mengungkap <span class="text-crimson/90 font-semibold">waktu dan penyebab kematian</span> dengan akurasi ilmiah.
-      </p>
+      <div class="hero-actions">
+        <a href="dashboard.html" class="btn btn-primary">Mulai Investigasi</a>
+        <a href="#cara-bermain" class="btn">Alur Investigasi</a>
+      </div>
+    </div>
 
-      <!-- CTA Buttons -->
-      <div class="reveal flex flex-col sm:flex-row items-center justify-center gap-4" style="transition-delay:1.05s">
-        <a href="dashboard.html" class="magnetic-btn group relative inline-flex items-center gap-3 px-8 py-4 rounded-xl bg-electric text-white font-bold text-base overflow-hidden transition-all duration-300 hover:shadow-[0_0_50px_rgba(67,112,231,0.5)] hover:scale-105 active:scale-95">
-          <span class="relative z-10 flex items-center gap-2">
-            <span class="w-2.5 h-2.5 rounded-full bg-neon animate-pulse"></span>
-            Mulai Investigasi
-          </span>
-          <svg class="w-5 h-5 relative z-10 group-hover:translate-x-1 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
-          <div class="absolute inset-0 bg-gradient-to-r from-electric to-blue-500 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-        </a>
-        <a href="#cara-bermain" class="magnetic-btn inline-flex items-center gap-3 px-7 py-4 rounded-xl border border-white/10 text-white/70 font-semibold text-base hover:border-white/30 hover:text-white hover:scale-105 active:scale-95 transition-all duration-300">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-          Flow Permainan
-        </a>
-        <a href="#kasus" class="magnetic-btn inline-flex items-center gap-2.5 px-6 py-4 rounded-xl border border-white/10 text-white/60 font-semibold text-base hover:border-neon/40 hover:text-neon hover:scale-105 active:scale-95 transition-all duration-300">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
-          7 Kasus Klinis
-        </a>
+    <!-- Interactive Signature Component: 4-Slot Anatomy Blueprint -->
+    <div class="blueprint-stage">
+      <div class="stage-top">
+        <span class="stage-title">Board Utama: Blueprint Anatomi A4/A5</span>
+        <span class="stage-tag">4 Slot Sensor AR</span>
       </div>
 
-      <!-- Stats counter -->
-      <div class="reveal grid grid-cols-3 gap-6 max-w-md mx-auto mt-14" style="transition-delay:1.2s">
-        <div class="text-center">
-          <p class="text-2xl sm:text-3xl font-black text-electric counter-num" data-target="7">0</p>
-          <p class="text-[10px] font-mono text-white/40 mt-1 uppercase tracking-wider">Kasus Klinis</p>
+      <div class="slot-grid">
+        <div class="slot-card">
+          <div class="slot-card-top">
+            <span class="slot-title">1. Kepala &amp; Leher</span>
+            <span class="slot-sub">Sianosis, busa &amp; jejas jerat</span>
+          </div>
+          <button type="button" onclick="bukaModalBlueprint('KEPALA')" class="slot-action-btn">Lihat Slot 1</button>
         </div>
-        <div class="text-center">
-          <p class="text-2xl sm:text-3xl font-black text-neon counter-num" data-target="4">0</p>
-          <p class="text-[10px] font-mono text-white/40 mt-1 uppercase tracking-wider">Kartu Tindakan</p>
+
+        <div class="slot-card">
+          <div class="slot-card-top">
+            <span class="slot-title">2. Dada (Thorax)</span>
+            <span class="slot-sub">Uji tekan lebam mayat</span>
+          </div>
+          <button type="button" onclick="bukaModalBlueprint('DADA')" class="slot-action-btn">Lihat Slot 2</button>
         </div>
-        <div class="text-center">
-          <p class="text-2xl sm:text-3xl font-black text-crimson counter-num" data-target="100">0</p>
-          <p class="text-[10px] font-mono text-white/40 mt-1 uppercase tracking-wider">Poin Otopsi</p>
+
+        <div class="slot-card">
+          <div class="slot-card-top">
+            <span class="slot-title">3. Abdomen</span>
+            <span class="slot-sub">Diskolorasi caecum &amp; marbling</span>
+          </div>
+          <button type="button" onclick="bukaModalBlueprint('ABDOMEN')" class="slot-action-btn">Lihat Slot 3</button>
+        </div>
+
+        <div class="slot-card">
+          <div class="slot-card-top">
+            <span class="slot-title">4. Pelvis (Rektal)</span>
+            <span class="slot-sub">Pengukuran suhu inti (Algor)</span>
+          </div>
+          <button type="button" onclick="bukaModalBlueprint('PELVIS')" class="slot-action-btn">Lihat Slot 4</button>
         </div>
       </div>
 
-      <!-- Scroll indicator -->
-      <div class="mt-14 flex flex-col items-center gap-2 text-white/20 reveal" style="transition-delay:1.35s">
-        <span class="text-xs font-mono tracking-widest">SCROLL</span>
-        <div class="w-5 h-8 border border-white/20 rounded-full flex items-start justify-center p-1">
-          <div class="w-1 h-2 bg-white/40 rounded-full animate-bounce"></div>
+      <div class="stage-footer">
+        <div class="stage-metrics">
+          <div class="metric-item">
+            <span class="metric-val counter-num" data-target="7">7</span>
+            <span class="metric-lbl">Kasus</span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-val counter-num" data-target="4">4</span>
+            <span class="metric-lbl">Kartu AR</span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-val counter-num" data-target="100">100</span>
+            <span class="metric-lbl">Poin</span>
+          </div>
         </div>
+
+        <button type="button" onclick="bukaModalBlueprint()" class="btn btn-nav">
+          Cetak Blueprint
+        </button>
       </div>
     </div>
   </section>
 
-  <!-- ═══ MARQUEE DIVIDER ═══ -->
-  <div class="py-4 border-y border-white/5 overflow-hidden bg-slate-950/50">
-    <div class="marquee-track flex items-center gap-8 whitespace-nowrap" style="width: max-content;">
-      <span class="text-xs font-mono text-white/10 tracking-widest">◆ POST-MORTEM INTERVAL</span>
-      <span class="text-xs font-mono text-electric/20 tracking-widest">◆ NOMOGRAM HENSSGE</span>
-      <span class="text-xs font-mono text-white/10 tracking-widest">◆ AUGMENTED REALITY</span>
-      <span class="text-xs font-mono text-neon/20 tracking-widest">◆ FORENSIC SCIENCE</span>
-      <span class="text-xs font-mono text-white/10 tracking-widest">◆ CRIME SCENE INVESTIGATION</span>
-      <span class="text-xs font-mono text-crimson/20 tracking-widest">◆ DIGITAL AUTOPSY</span>
-      <span class="text-xs font-mono text-white/10 tracking-widest">◆ HYBRID BOARDGAME</span>
-      <span class="text-xs font-mono text-electric/20 tracking-widest">◆ 3D BODY SCAN</span>
-      <!-- Duplicate for seamless loop -->
-      <span class="text-xs font-mono text-white/10 tracking-widest">◆ POST-MORTEM INTERVAL</span>
-      <span class="text-xs font-mono text-electric/20 tracking-widest">◆ NOMOGRAM HENSSGE</span>
-      <span class="text-xs font-mono text-white/10 tracking-widest">◆ AUGMENTED REALITY</span>
-      <span class="text-xs font-mono text-neon/20 tracking-widest">◆ FORENSIC SCIENCE</span>
-      <span class="text-xs font-mono text-white/10 tracking-widest">◆ CRIME SCENE INVESTIGATION</span>
-      <span class="text-xs font-mono text-crimson/20 tracking-widest">◆ DIGITAL AUTOPSY</span>
-      <span class="text-xs font-mono text-white/10 tracking-widest">◆ HYBRID BOARDGAME</span>
-      <span class="text-xs font-mono text-electric/20 tracking-widest">◆ 3D BODY SCAN</span>
+  <!-- Section 1: Komponen Fisik & Perangkat -->
+  <section id="komponen" class="section-block" aria-labelledby="head-komponen">
+    <div class="section-head">
+      <h2 id="head-komponen" class="section-title">Perangkat Lab</h2>
     </div>
-  </div>
 
-  <!-- ═══ 1. KOMPONEN FISIK & PERANGKAT (BENTO GRID) ═══ -->
-  <section id="komponen" class="relative py-20 sm:py-28">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
-      <div class="mb-14 sm:mb-20">
-        <div class="reveal-left flex items-center gap-3 mb-4">
-          <div class="w-12 h-px bg-electric"></div>
-          <span class="text-electric font-mono text-xs tracking-[0.3em] uppercase">1. KOMPONEN FISIK & PERANGKAT</span>
-        </div>
-        <h2 class="reveal text-3xl sm:text-5xl font-black tracking-tight">
-          Komponen Fisik & <span class="text-electric">Perangkat Lab</span>
-        </h2>
-        <p class="reveal text-white/40 mt-3 max-w-2xl text-sm sm:text-base" style="transition-delay:0.1s">
-          5 elemen terintegrasi yang menghubungkan meja permainan fisik dengan pemrosesan forensik digital.
-        </p>
-      </div>
-
-      <!-- Bento Grid (5 Official Components) -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 auto-rows-auto">
-
-        <!-- Komponen 1: Board Utama (Blueprint Anatomi A4/A5) - 2 col, 2 row -->
-        <div class="tilt-card bento-card glow-card rounded-2xl p-6 sm:p-8 lg:col-span-2 lg:row-span-2 group reveal-scale" style="transition-delay:0.1s">
-          <div class="tilt-inner">
-            <div class="flex items-start justify-between mb-4">
-              <span class="badge-forensic text-xs font-mono px-3 py-1 rounded-full">IMAGE TARGET AR UTAMA</span>
-              <span class="text-white/20 text-xs font-mono">KOMPONEN 01</span>
-            </div>
-
-            <!-- Blueprint Preview Container -->
-            <div class="mb-6 relative bg-slate-900/60 border border-electric/20 rounded-xl p-5 overflow-hidden group-hover:border-electric/40 transition-colors duration-500">
-              <div class="flex items-center justify-between text-[11px] font-mono text-electric/80 mb-3 border-b border-electric/15 pb-2">
-                <span>BOARD A4/A5: BLUEPRINT ANATOMI</span>
-                <span class="text-neon/80">4 SLOT TARGET</span>
-              </div>
-
-              <!-- 4 Slot Interactive Blueprint -->
-              <div class="grid grid-cols-2 gap-3 mb-4">
-                <div onclick="bukaModalBlueprint('KEPALA')" class="tooltip-trigger bg-purple-950/20 border border-purple-500/20 rounded-lg p-3 text-center hover:bg-purple-900/30 hover:border-purple-400 transition-all duration-300 cursor-pointer">
-                  <div class="tooltip">Slot 1: Taruh Kartu Inspeksi Kepala</div>
-                  <span class="text-2xl block mb-1">💀</span>
-                  <span class="text-xs font-mono font-bold text-purple-300 block">SLOT KEPALA</span>
-                  <span class="text-[10px] text-white/40">Cranium & Leher</span>
-                </div>
-                <div onclick="bukaModalBlueprint('DADA')" class="tooltip-trigger bg-rose-950/20 border border-rose-500/20 rounded-lg p-3 text-center hover:bg-rose-900/30 hover:border-rose-400 transition-all duration-300 cursor-pointer">
-                  <div class="tooltip">Slot 2: Taruh Kartu Uji Lebam (Blanching)</div>
-                  <span class="text-2xl block mb-1">🫀</span>
-                  <span class="text-xs font-mono font-bold text-rose-300 block">SLOT DADA</span>
-                  <span class="text-[10px] text-white/40">Lebam & Kaku Mayat</span>
-                </div>
-                <div onclick="bukaModalBlueprint('ABDOMEN')" class="tooltip-trigger bg-amber-950/20 border border-amber-500/20 rounded-lg p-3 text-center hover:bg-amber-900/30 hover:border-amber-400 transition-all duration-300 cursor-pointer">
-                  <div class="tooltip">Slot 3: Taruh Kartu Pembusukan</div>
-                  <span class="text-2xl block mb-1">🦠</span>
-                  <span class="text-xs font-mono font-bold text-amber-300 block">SLOT ABDOMEN</span>
-                  <span class="text-[10px] text-white/40">Marbling & Organ</span>
-                </div>
-                <div onclick="bukaModalBlueprint('PELVIS')" class="tooltip-trigger bg-blue-950/20 border border-blue-500/20 rounded-lg p-3 text-center hover:bg-blue-900/30 hover:border-blue-400 transition-all duration-300 cursor-pointer">
-                  <div class="tooltip">Slot 4: Taruh Kartu Termometer 3D</div>
-                  <span class="text-2xl block mb-1">🌡️</span>
-                  <span class="text-xs font-mono font-bold text-blue-300 block">SLOT PELVIS</span>
-                  <span class="text-[10px] text-white/40">Suhu Rektal (Algor)</span>
-                </div>
-              </div>
-
-              <!-- Button to view/print blueprint -->
-              <button onclick="bukaModalBlueprint()" class="w-full bg-electric/15 hover:bg-electric text-white text-xs font-semibold py-2 rounded-lg border border-electric/30 transition-all flex items-center justify-center gap-2">
-                <svg class="w-4 h-4 text-electric" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-                Lihat & Cetak Layout Board Utama A4/A5
-              </button>
-            </div>
-
-            <h3 class="text-xl sm:text-2xl font-bold mb-2">1 Board Utama (Blueprint Anatomi)</h3>
-            <p class="text-white/40 text-sm leading-relaxed">
-              Papan cetak fisik berukuran A4/A5 dengan ilustrasi anatomi tubuh dan 4 kotak slot interaktif di bagian bawah sebagai <span class="text-electric font-semibold">Image Target AR utama</span>. Kamera HP akan memunculkan mayat 3D berbaring tepat di atas papan ini.
-            </p>
-          </div>
-        </div>
-
-        <!-- Komponen 2: 7 Kartu Skenario TKP -->
-        <div class="tilt-card bento-card glow-card rounded-2xl p-6 group reveal-scale" style="transition-delay:0.2s">
-          <div class="tilt-inner">
-            <div class="flex items-start justify-between mb-4">
-              <span class="badge-neon text-xs font-mono px-3 py-1 rounded-full">KARTU SKENARIO</span>
-              <span class="text-white/20 text-xs font-mono">02</span>
-            </div>
-            <div class="mb-4 p-4 bg-slate-900/50 border border-neon/10 rounded-xl group-hover:border-neon/30 transition-colors duration-500">
-              <div class="space-y-2 font-mono text-xs">
-                <div class="flex justify-between text-white/40"><span>Suhu TKP</span><span class="text-neon font-bold">20°C - 33°C</span></div>
-                <div class="w-full h-px bg-white/5"></div>
-                <div class="flex justify-between text-white/40"><span>Berat Badan</span><span class="text-neon font-bold">55 - 75 kg</span></div>
-                <div class="w-full h-px bg-white/5"></div>
-                <div class="flex justify-between text-white/40"><span>Kondisi Baju</span><span class="text-neon font-bold">Tipis / Tebal / Basah</span></div>
-                <div class="w-full h-px bg-white/5"></div>
-                <div class="flex justify-between text-white/40"><span>Faktor Koreksi</span><span class="text-neon font-bold">CF 0.5 - 1.3</span></div>
-              </div>
-            </div>
-            <h3 class="text-lg font-bold mb-1.5">7 Kartu Skenario TKP</h3>
-            <p class="text-white/40 text-xs leading-relaxed">
-              Kartu narasi misteri kasus, data suhu lingkungan, berat badan korban, kondisi pakaian, dan medium air/udara.
-            </p>
-          </div>
-        </div>
-
-        <!-- Komponen 3: 4 Kartu Tindakan Universal -->
-        <div class="tilt-card bento-card glow-card rounded-2xl p-6 group reveal-scale" style="transition-delay:0.3s">
-          <div class="tilt-inner">
-            <div class="flex items-start justify-between mb-4">
-              <span class="badge-tech text-xs font-mono px-3 py-1 rounded-full">ACTION CARDS</span>
-              <span class="text-white/20 text-xs font-mono">03</span>
-            </div>
-            <div class="grid grid-cols-2 gap-2 mb-4">
-              <div class="tooltip-trigger bg-blue-500/10 border border-blue-500/20 rounded-lg p-2.5 text-center hover:bg-blue-500/20 hover:scale-105 transition-all duration-300 cursor-pointer">
-                <div class="tooltip">Ditaruh di Slot Pelvis: Ukur Suhu Rektal</div>
-                <span class="text-xl">🌡️</span>
-                <p class="text-[10px] font-mono text-blue-300 font-bold mt-1">TERMOMETER</p>
-              </div>
-              <div class="tooltip-trigger bg-rose-500/10 border border-rose-500/20 rounded-lg p-2.5 text-center hover:bg-rose-500/20 hover:scale-105 transition-all duration-300 cursor-pointer">
-                <div class="tooltip">Ditaruh di Slot Dada: Tes Blanching Lebam</div>
-                <span class="text-xl">🩸</span>
-                <p class="text-[10px] font-mono text-rose-300 font-bold mt-1">UJI LEBAM</p>
-              </div>
-              <div class="tooltip-trigger bg-amber-500/10 border border-amber-500/20 rounded-lg p-2.5 text-center hover:bg-amber-500/20 hover:scale-105 transition-all duration-300 cursor-pointer">
-                <div class="tooltip">Ditaruh di Slot Abdomen: Cek Marbling</div>
-                <span class="text-xl">🦠</span>
-                <p class="text-[10px] font-mono text-amber-300 font-bold mt-1">PEMBUSUKAN</p>
-              </div>
-              <div class="tooltip-trigger bg-purple-500/10 border border-purple-500/20 rounded-lg p-2.5 text-center hover:bg-purple-500/20 hover:scale-105 transition-all duration-300 cursor-pointer">
-                <div class="tooltip">Ditaruh di Slot Kepala: Inspeksi Cranium</div>
-                <span class="text-xl">💀</span>
-                <p class="text-[10px] font-mono text-purple-300 font-bold mt-1">INSPEKSI KEPALA</p>
-              </div>
-            </div>
-            <h3 class="text-lg font-bold mb-1.5">4 Kartu Tindakan Universal</h3>
-            <p class="text-white/40 text-xs leading-relaxed">
-              Kartu fisik kecil untuk ditaruh di kotak slot board guna memicu deteksi Dual-Marker AR dan ekstraksi patologi.
-            </p>
-          </div>
-        </div>
-
-        <!-- Komponen 4 & 5: Web Dashboard & Mobile AR App (2 col) -->
-        <div class="tilt-card bento-card glow-card rounded-2xl p-6 sm:p-8 lg:col-span-2 group reveal-scale" style="transition-delay:0.4s">
-          <div class="tilt-inner">
-            <div class="flex items-start justify-between mb-6">
-              <span class="badge-tech text-xs font-mono px-3 py-1 rounded-full">DIGITAL FORENSIC PLATFORM</span>
-              <span class="text-white/20 text-xs font-mono">04 & 05</span>
-            </div>
-            <div class="flex flex-col sm:flex-row gap-4 mb-6">
-              <!-- Mobile AR -->
-              <a href="mobile.html" target="_blank" class="flex-1 bg-slate-900/60 border border-electric/20 rounded-xl p-4 text-center hover:border-electric/60 hover:bg-electric/10 transition-all duration-300 hover:scale-[1.03] group/phone block">
-                <div class="w-16 h-28 mx-auto border-2 border-electric/40 rounded-xl flex items-center justify-center mb-3 relative overflow-hidden group-hover/phone:border-electric shadow-[0_0_15px_rgba(67,112,231,0.15)]">
-                  <span class="text-3xl">📱</span>
-                  <div class="absolute -top-1 left-1/2 -translate-x-1/2 w-6 h-1 bg-electric/40 rounded-full"></div>
-                  <div class="absolute inset-0 bg-gradient-to-t from-electric/10 to-transparent"></div>
-                </div>
-                <p class="text-xs font-bold text-electric mb-1 flex items-center justify-center gap-1">📱 Aplikasi Mobile AR <span class="text-[10px] text-neon">↗</span></p>
-                <p class="text-[10px] text-white/40 mb-2">Pemindai 3D & Uji Fisik Raycast/Tap</p>
-                <span class="inline-block text-[10px] font-mono px-2 py-0.5 rounded bg-electric/20 text-electric border border-electric/30">Buka Scanner HP</span>
-              </a>
-
-              <div class="flex items-center justify-center">
-                <div class="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-neon font-bold text-xs">
-                  ⚡
-                </div>
-              </div>
-
-              <!-- Web Dashboard -->
-              <a href="dashboard.html" class="flex-1 bg-slate-900/60 border border-neon/20 rounded-xl p-4 text-center hover:border-neon/60 hover:bg-neon/10 transition-all duration-300 hover:scale-[1.03] group/laptop block">
-                <div class="w-24 h-16 mx-auto border-2 border-neon/40 rounded-lg flex items-center justify-center mb-3 relative overflow-hidden group-hover/laptop:border-neon shadow-[0_0_15px_rgba(208,246,111,0.15)]">
-                  <span class="text-3xl">💻</span>
-                  <div class="absolute -bottom-2 left-1/2 -translate-x-1/2 w-16 h-1 bg-neon/40 rounded-full"></div>
-                  <div class="absolute inset-0 bg-gradient-to-t from-neon/10 to-transparent"></div>
-                </div>
-                <p class="text-xs font-bold text-neon mb-1 flex items-center justify-center gap-1">💻 Web Dashboard (PC) <span class="text-[10px] text-neon">↗</span></p>
-                <p class="text-[10px] text-white/40 mb-2">Kalkulator Henssge & Berkas Otopsi</p>
-                <span class="inline-block text-[10px] font-mono px-2 py-0.5 rounded bg-neon/20 text-neon border border-neon/30">Buka Command Center</span>
-              </a>
-            </div>
-            <h3 class="text-xl font-bold mb-2">Web Dashboard (Laptop) & Mobile AR (Smartphone)</h3>
-            <p class="text-white/40 text-sm leading-relaxed">
-              HP berfungsi sebagai <span class="text-electric font-semibold">pemindai 3D visual dan alat interaksi uji fisik (Raycast)</span>, sedangkan laptop berfungsi sebagai <span class="text-neon font-semibold">pusat komando parameter TKP, kalkulator Nomogram Henssge, dan pembuka segel berkas otopsi</span>.
-            </p>
-          </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ═══ CARA BERMAIN ═══ -->
-  <section id="cara-bermain" class="relative py-20 sm:py-28">
-    <div class="absolute inset-0 bg-gradient-to-b from-transparent via-electric/[0.015] to-transparent pointer-events-none"></div>
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-
-      <div class="mb-14 sm:mb-20 text-center">
-        <div class="reveal inline-flex items-center gap-3 mb-4">
-          <div class="w-8 h-px bg-neon"></div>
-          <span class="text-neon font-mono text-xs tracking-[0.3em] uppercase">2. FLOW PERMAINAN SECARA RINCI</span>
-          <div class="w-8 h-px bg-neon"></div>
-        </div>
-        <h2 class="reveal text-3xl sm:text-5xl font-black tracking-tight" style="transition-delay:0.1s">
-          Flow Permainan <span class="text-neon text-glow-neon">(Step-by-Step)</span>
-        </h2>
-        <p class="reveal text-white/40 mt-3 max-w-xl mx-auto text-sm sm:text-base" style="transition-delay:0.2s">
-          4 tahapan investigasi forensik terstruktur dari penetapan TKP hingga pembuktian jam kematian 100 Poin.
-        </p>
-      </div>
-
-      <div class="space-y-6">
-        <!-- Tahap 1: Pemilihan Skenario Kasus (Setup) -->
-        <div class="step-line reveal" style="transition-delay:0.1s">
-          <div class="bento-card rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row gap-6 items-start group cursor-pointer accordion-trigger" data-accordion="step1">
-            <div class="flex-shrink-0 w-12 h-12 rounded-xl bg-electric/10 border border-electric/30 flex items-center justify-center text-electric font-black text-lg group-hover:bg-electric/20 group-hover:scale-110 transition-all duration-300">01</div>
-            <div class="flex-1">
-              <div class="flex flex-wrap items-center gap-3 mb-3">
-                <h3 class="text-xl font-bold">1. Tahap Pemilihan Skenario Kasus (Setup)</h3>
-                <span class="badge-forensic text-[10px] font-mono px-2 py-0.5 rounded-full">BRIEFING TKP</span>
-                <div class="ml-auto accordion-icon text-white/20">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m6-6H6"/></svg>
-                </div>
-              </div>
-              <p class="text-white/50 text-sm leading-relaxed">
-                Ambil <span class="text-neon font-medium">1 Kartu TKP</span> acak, masukkan data parameter awal ke <span class="text-electric font-medium">Web Dashboard Laptop</span>, dan samakan nomor preset di <span class="text-white/70">Aplikasi HP</span>.
-              </p>
-              <div class="accordion-body" id="step1">
-                <div class="pt-4 space-y-3">
-                  <div class="flex items-start gap-3 text-xs text-white/40">
-                    <span class="text-electric mt-0.5">▸</span>
-                    <p>Tim mengambil <span class="text-white/70 font-semibold">1 Kartu TKP secara acak</span> dari tumpukan 7 kasus yang tersedia (Contoh: Kasus 4 - Tenggelam Air Tawar).</p>
-                  </div>
-                  <div class="flex items-start gap-3 text-xs text-white/40">
-                    <span class="text-electric mt-0.5">▸</span>
-                    <p>Satu pemain bertugas membuka <span class="text-neon/90 font-medium">Web Dashboard</span> di laptop, lalu memasukkan data awal dari kartu tersebut: <span class="text-white/70">Suhu Lingkungan</span>, <span class="text-white/70">Berat Badan korban</span>, dan memilih <span class="text-white/70">Faktor Koreksi (CF)</span> medium air atau udara.</p>
-                  </div>
-                  <div class="flex items-start gap-3 text-xs text-white/40">
-                    <span class="text-electric mt-0.5">▸</span>
-                    <p>Di aplikasi HP (Scanner AR), pilih nomor preset kasus yang sesuai agar simulasi 3D terhubung sempurna.</p>
-                  </div>
-                  <div class="flex flex-wrap gap-2 mt-3">
-                    <span class="text-[10px] font-mono text-white/30 bg-white/5 px-2 py-1 rounded">🃏 Ambil Kartu TKP</span>
-                    <span class="text-[10px] font-mono text-white/30 bg-white/5 px-2 py-1 rounded">💻 Input Parameter Web</span>
-                    <span class="text-[10px] font-mono text-white/30 bg-white/5 px-2 py-1 rounded">📱 Sinkron Preset HP</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Tahap 2: Sinkronisasi AR (Scan Board Utama) -->
-        <div class="step-line reveal" style="transition-delay:0.2s">
-          <div class="bento-card rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row gap-6 items-start group cursor-pointer accordion-trigger" data-accordion="step2">
-            <div class="flex-shrink-0 w-12 h-12 rounded-xl bg-electric/10 border border-electric/30 flex items-center justify-center text-electric font-black text-lg group-hover:bg-electric/20 group-hover:scale-110 transition-all duration-300">02</div>
-            <div class="flex-1">
-              <div class="flex flex-wrap items-center gap-3 mb-3">
-                <h3 class="text-xl font-bold">2. Tahap Sinkronisasi AR (Scan Board Utama)</h3>
-                <span class="badge-tech text-[10px] font-mono px-2 py-0.5 rounded-full">3D AUTO-SYNC</span>
-                <div class="ml-auto accordion-icon text-white/20">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m6-6H6"/></svg>
-                </div>
-              </div>
-              <p class="text-white/50 text-sm leading-relaxed">
-                Arahkan kamera HP ke <span class="text-electric font-medium">Board Utama (Blueprint Anatomi)</span> di tengah meja. <span class="text-neon font-medium">Model 3D Anatomi Manusia</span> muncul auto-sinkron berbaring di atas papan.
-              </p>
-              <div class="accordion-body" id="step2">
-                <div class="pt-4 space-y-3">
-                  <div class="flex items-start gap-3 text-xs text-white/40">
-                    <span class="text-electric mt-0.5">▸</span>
-                    <p>Pemain mengarahkan kamera smartphone ke <span class="text-white/70 font-semibold">Board Utama (Blueprint Anatomi)</span> yang diletakkan di tengah meja investigasi.</p>
-                  </div>
-                  <div class="flex items-start gap-3 text-xs text-white/40">
-                    <span class="text-electric mt-0.5">▸</span>
-                    <p>Seketika, <span class="text-electric font-semibold">Model 3D Anatomi Manusia</span> muncul secara auto-sinkron berbaring tepat di atas papan fisik.</p>
-                  </div>
-                  <div class="flex items-start gap-3 text-xs text-white/40">
-                    <span class="text-electric mt-0.5">▸</span>
-                    <p>Wujud fisik model 3D tersebut otomatis menyesuaikan kasus patologi (misalnya memunculkan <span class="text-cyan-400 font-semibold">busa putih di mulut</span> untuk kasus air tawar atau <span class="text-purple-400 font-semibold">jejas jerat 'V'</span> untuk kasus gantung diri).</p>
-                  </div>
-                  <div class="flex flex-wrap gap-2 mt-3">
-                    <span class="text-[10px] font-mono text-white/30 bg-white/5 px-2 py-1 rounded">🎯 Image Target A4/A5</span>
-                    <span class="text-[10px] font-mono text-white/30 bg-white/5 px-2 py-1 rounded">🧍 Model 3D Berbaring</span>
-                    <span class="text-[10px] font-mono text-white/30 bg-white/5 px-2 py-1 rounded">🔬 Patologi Spesifik</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Tahap 3: Investigasi Dual-Marker & Interaksi 3D -->
-        <div class="step-line reveal" style="transition-delay:0.3s">
-          <div class="bento-card rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row gap-6 items-start group cursor-pointer accordion-trigger" data-accordion="step3">
-            <div class="flex-shrink-0 w-12 h-12 rounded-xl bg-electric/10 border border-electric/30 flex items-center justify-center text-electric font-black text-lg group-hover:bg-electric/20 group-hover:scale-110 transition-all duration-300">03</div>
-            <div class="flex-1">
-              <div class="flex flex-wrap items-center gap-3 mb-3">
-                <h3 class="text-xl font-bold">3. Tahap Investigasi Dual-Marker & Interaksi 3D</h3>
-                <span class="badge-neon text-[10px] font-mono px-2 py-0.5 rounded-full">RAYCAST / TAP TEST</span>
-                <div class="ml-auto accordion-icon text-white/20">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m6-6H6"/></svg>
-                </div>
-              </div>
-              <p class="text-white/50 text-sm leading-relaxed">
-                Taruh <span class="text-electric font-medium">Kartu Tindakan Universal</span> di atas kotak slot Board. Kamera HP mendeteksi kartu, memicu visual khusus, dan pemain melakukan uji fisik <span class="text-neon font-medium">Tap / Raycast</span>.
-              </p>
-              <div class="accordion-body" id="step3">
-                <div class="pt-4 space-y-3">
-                  <div class="flex items-start gap-3 text-xs text-white/40">
-                    <span class="text-electric mt-0.5">▸</span>
-                    <p>Pemain menaruh <span class="text-white/70 font-semibold">Kartu Tindakan</span> (misal: Kartu Uji Lebam) di atas kotak slot Dada pada board utama.</p>
-                  </div>
-                  <div class="flex items-start gap-3 text-xs text-white/40">
-                    <span class="text-electric mt-0.5">▸</span>
-                    <p>Kamera HP mendeteksi kartu tersebut, lalu menampilkan visual lebam yang spesifik (misal: lebam terkumpul di kaki pada kasus gantung diri, atau lebam di punggung pada kasus normal).</p>
-                  </div>
-                  <div class="flex items-start gap-3 text-xs text-white/40">
-                    <span class="text-electric mt-0.5">▸</span>
-                    <p>Pemain dapat melakukan <span class="text-neon font-bold">Tap / Raycast langsung</span> pada bagian tubuh 3D di layar HP untuk uji fisik: seperti <span class="text-rose-400 font-semibold">Blanching Test</span> (mengetuk dada untuk melihat apakah lebam memudar) atau menaruh <span class="text-blue-400 font-semibold">Termometer 3D</span> di area pelvis untuk mengukur suhu rektal.</p>
-                  </div>
-                  <div class="flex flex-wrap gap-2 mt-3">
-                    <span class="text-[10px] font-mono text-white/30 bg-white/5 px-2 py-1 rounded">🃏 Dual-Marker AR</span>
-                    <span class="text-[10px] font-mono text-white/30 bg-white/5 px-2 py-1 rounded">👆 Raycast & Tap Uji Fisik</span>
-                    <span class="text-[10px] font-mono text-white/30 bg-white/5 px-2 py-1 rounded">🩸 Blanching Test</span>
-                    <span class="text-[10px] font-mono text-white/30 bg-white/5 px-2 py-1 rounded">🌡️ Termometer 3D</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Tahap 4: Kalkulasi Web & Vonis Akhir -->
-        <div class="reveal" style="transition-delay:0.4s">
-          <div class="bento-card rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row gap-6 items-start group cursor-pointer border-neon/15 hover:border-neon/40 accordion-trigger" data-accordion="step4">
-            <div class="flex-shrink-0 w-12 h-12 rounded-xl bg-neon/10 border border-neon/30 flex items-center justify-center text-neon font-black text-lg group-hover:bg-neon/20 group-hover:scale-110 transition-all duration-300">04</div>
-            <div class="flex-1">
-              <div class="flex flex-wrap items-center gap-3 mb-3">
-                <h3 class="text-xl font-bold">4. Tahap Kalkulasi Web & Vonis Akhir</h3>
-                <span class="badge-forensic text-[10px] font-mono px-2 py-0.5 rounded-full">100 POIN OTOPSI</span>
-                <div class="ml-auto accordion-icon text-white/20">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m6-6H6"/></svg>
-                </div>
-              </div>
-              <p class="text-white/50 text-sm leading-relaxed">
-                Data HP terkirim otomatis ke laptop. Tekan <span class="text-neon font-medium">"Hitung Estimasi PMI (Rumus Henssge)"</span>, diskusikan tebakan akhir, dan tekan <span class="text-crimson font-medium">"Buka Segel Berkas Otopsi"</span> untuk meraih <span class="text-neon font-bold">100 Poin</span>!
-              </p>
-              <div class="accordion-body" id="step4">
-                <div class="pt-4 space-y-3">
-                  <div class="flex items-start gap-3 text-xs text-white/40">
-                    <span class="text-neon mt-0.5">▸</span>
-                    <p>Data suhu rektal dan temuan fisik dari HP <span class="text-white/70 font-semibold">dikirim secara otomatis</span> ke Web Dashboard di laptop via Cloud MQTT / WebRTC.</p>
-                  </div>
-                  <div class="flex items-start gap-3 text-xs text-white/40">
-                    <span class="text-neon mt-0.5">▸</span>
-                    <p>Pemain menekan tombol <span class="text-electric font-semibold">"Hitung Estimasi PMI (Rumus Henssge)"</span> di laptop untuk mendapatkan angka dasar jam kematian.</p>
-                  </div>
-                  <div class="flex items-start gap-3 text-xs text-white/40">
-                    <span class="text-neon mt-0.5">▸</span>
-                    <p>Tim berdiskusi menggabungkan hasil kalkulator web dan petunjuk visual AR, lalu menginput tebakan akhir (<span class="text-white/70">Jam & Penyebab Kematian</span>) ke form web.</p>
-                  </div>
-                  <div class="flex items-start gap-3 text-xs text-white/40">
-                    <span class="text-neon mt-0.5">▸</span>
-                    <p>Tekan <span class="text-crimson font-bold">"Buka Segel Berkas Otopsi"</span>. Jika tebakan akurat, tim mendapatkan <span class="text-neon font-black">100 Poin (Kasus Terpecahkan)!</span> 🏆</p>
-                  </div>
-                  <div class="flex flex-wrap gap-2 mt-3">
-                    <span class="text-[10px] font-mono text-white/30 bg-white/5 px-2 py-1 rounded">📐 Kalkulator Henssge</span>
-                    <span class="text-[10px] font-mono text-white/30 bg-white/5 px-2 py-1 rounded">🤝 Diskusi Tim</span>
-                    <span class="text-[10px] font-mono text-white/30 bg-white/5 px-2 py-1 rounded">📜 Buka Segel Otopsi</span>
-                    <span class="text-[10px] font-mono text-white/30 bg-white/5 px-2 py-1 rounded">🏆 100 Poin Akurasi</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ═══ 3. DAFTAR 7 STUDI KASUS KLINIS ═══ -->
-  <section id="kasus" class="relative py-20 sm:py-28 overflow-hidden">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
-      <div class="mb-14 sm:mb-20">
-        <div class="reveal-left flex items-center gap-3 mb-4">
-          <div class="w-12 h-px bg-crimson"></div>
-          <span class="text-crimson font-mono text-xs tracking-[0.3em] uppercase">3. DAFTAR 7 STUDI KASUS KLINIS</span>
-        </div>
-        <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+    <div class="comp-layout">
+      <div class="comp-table-panel">
+        <div class="spec-row">
           <div>
-            <h2 class="reveal text-3xl sm:text-5xl font-black tracking-tight">
-              7 Studi Kasus <span class="text-crimson">Klinis & Forensik</span>
-            </h2>
-            <p class="reveal text-white/40 mt-3 max-w-lg text-sm sm:text-base" style="transition-delay:0.1s">
-              Setiap kasus memiliki variasi patologi 3D, suhu lingkungan, dan tantangan rumus Henssge yang unik.
-            </p>
+            <h3 class="spec-title">1. Board Blueprint Anatomi</h3>
+            <p class="spec-desc">Target AR A4/A5 untuk proyeksi 3D dan 4 slot pemeriksaan.</p>
           </div>
-          <div class="reveal flex items-center gap-2" style="transition-delay:0.15s">
-            <button onclick="prevCase()" class="magnetic-btn w-10 h-10 rounded-lg border border-white/10 flex items-center justify-center hover:border-electric/50 hover:text-electric hover:scale-110 active:scale-90 transition-all duration-300" aria-label="Previous">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
-            </button>
-            <button onclick="nextCase()" class="magnetic-btn w-10 h-10 rounded-lg border border-white/10 flex items-center justify-center hover:border-electric/50 hover:text-electric hover:scale-110 active:scale-90 transition-all duration-300" aria-label="Next">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
-            </button>
-            <span class="text-xs font-mono text-white/30 ml-2">
-              <span id="case-counter" class="text-electric tabular-nums">1</span><span class="text-white/15"> / 7</span>
-            </span>
+          <span class="stage-tag">Target AR</span>
+        </div>
+
+        <div class="spec-row">
+          <div>
+            <h3 class="spec-title">2. Tujuh Kartu Skenario TKP</h3>
+            <p class="spec-desc">Parameter suhu 18°C hingga 33°C, berat badan, dan insulasi.</p>
           </div>
+          <span class="stage-tag">CF 0.5 s/d 1.3</span>
+        </div>
+
+        <div class="spec-row">
+          <div>
+            <h3 class="spec-title">3. Empat Kartu Tindakan</h3>
+            <p class="spec-desc">Termometer rektal, uji lebam, perut, dan inspeksi kepala.</p>
+          </div>
+          <span class="stage-tag">Dual-Marker</span>
         </div>
       </div>
 
-      <!-- Cases Carousel -->
-      <div class="relative overflow-hidden rounded-2xl">
-        <div id="cases-container" class="flex gap-4 transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] cursor-grab active:cursor-grabbing" style="will-change:transform;">
-
-          <!-- Case 1 -->
-          <div onclick="window.location.href='dashboard.html?kasus=1'" class="case-card flex-shrink-0 w-[280px] sm:w-[320px] bento-card rounded-2xl overflow-hidden group cursor-pointer hover:scale-[1.02] transition-transform duration-500">
-            <div class="relative h-44 bg-gradient-to-br from-blue-900/40 to-electric/20 flex items-center justify-center overflow-hidden">
-              <span class="text-5xl group-hover:scale-125 transition-transform duration-500">🚿</span>
-              <div class="case-overlay absolute inset-0 bg-electric/15 backdrop-blur-sm flex items-center justify-center">
-                <a href="dashboard.html?kasus=1" onclick="event.stopPropagation()" class="text-xs font-mono font-bold text-white bg-electric px-4 py-2 rounded-lg shadow-lg shadow-electric/40 hover:scale-105 transition-transform">BUKA KASUS 1 →</a>
-              </div>
-              <div class="absolute top-3 left-3"><span class="bg-dark/70 text-electric text-[10px] font-mono px-2 py-1 rounded-md backdrop-blur-sm">KASUS #1</span></div>
-              <div class="absolute top-3 right-3"><span class="bg-electric/20 text-electric text-[10px] font-mono px-2 py-1 rounded-md backdrop-blur-sm">❄️ AC 20°C</span></div>
-              <div class="absolute bottom-0 inset-x-0 h-16 bg-gradient-to-t from-[#141B2D] to-transparent"></div>
-            </div>
-            <div class="p-5">
-              <h4 class="font-bold text-base mb-1.5">1. Kamar Mandi (AC 20°C)</h4>
-              <p class="text-white/40 text-xs leading-relaxed mb-3">Kasus normal / serangan jantung. Kornea mata jernih, lebam punggung memudar saat tes tekan blanching (< 8 jam).</p>
-              <span class="badge-forensic text-[10px] font-mono px-2 py-0.5 rounded-full">Serangan Jantung</span>
-            </div>
-          </div>
-
-          <!-- Case 2 -->
-          <div onclick="window.location.href='dashboard.html?kasus=2'" class="case-card flex-shrink-0 w-[280px] sm:w-[320px] bento-card rounded-2xl overflow-hidden group cursor-pointer hover:scale-[1.02] transition-transform duration-500">
-            <div class="relative h-44 bg-gradient-to-br from-orange-900/40 to-red-500/20 flex items-center justify-center overflow-hidden">
-              <span class="text-5xl group-hover:scale-125 transition-transform duration-500">🏭</span>
-              <div class="case-overlay absolute inset-0 bg-crimson/15 backdrop-blur-sm flex items-center justify-center">
-                <a href="dashboard.html?kasus=2" onclick="event.stopPropagation()" class="text-xs font-mono font-bold text-white bg-crimson px-4 py-2 rounded-lg shadow-lg shadow-crimson/40 hover:scale-105 transition-transform">BUKA KASUS 2 →</a>
-              </div>
-              <div class="absolute top-3 left-3"><span class="bg-dark/70 text-orange-400 text-[10px] font-mono px-2 py-1 rounded-md backdrop-blur-sm">KASUS #2</span></div>
-              <div class="absolute top-3 right-3"><span class="bg-orange-500/20 text-orange-400 text-[10px] font-mono px-2 py-1 rounded-md backdrop-blur-sm">🔥 33°C PANAS</span></div>
-              <div class="absolute bottom-0 inset-x-0 h-16 bg-gradient-to-t from-[#141B2D] to-transparent"></div>
-            </div>
-            <div class="p-5">
-              <h4 class="font-bold text-base mb-1.5">2. Gudang Pabrik (33°C)</h4>
-              <p class="text-white/40 text-xs leading-relaxed mb-3">Suhu panas, lebam menetap. Jaket tebal (CF 1.3), lebam dada tidak memudar saat ditekan (> 8-10 jam), caecum hijau samar.</p>
-              <span class="badge-forensic text-[10px] font-mono px-2 py-0.5 rounded-full">Lebam Menetap</span>
-            </div>
-          </div>
-
-          <!-- Case 3 -->
-          <div onclick="window.location.href='dashboard.html?kasus=3'" class="case-card flex-shrink-0 w-[280px] sm:w-[320px] bento-card rounded-2xl overflow-hidden group cursor-pointer hover:scale-[1.02] transition-transform duration-500">
-            <div class="relative h-44 bg-gradient-to-br from-green-900/40 to-neon/10 flex items-center justify-center overflow-hidden">
-              <span class="text-5xl group-hover:scale-125 transition-transform duration-500">🌿</span>
-              <div class="case-overlay absolute inset-0 bg-neon/15 backdrop-blur-sm flex items-center justify-center">
-                <a href="dashboard.html?kasus=3" onclick="event.stopPropagation()" class="text-xs font-mono font-bold text-slate-950 bg-neon px-4 py-2 rounded-lg shadow-lg shadow-neon/40 hover:scale-105 transition-transform">BUKA KASUS 3 →</a>
-              </div>
-              <div class="absolute top-3 left-3"><span class="bg-dark/70 text-neon text-[10px] font-mono px-2 py-1 rounded-md backdrop-blur-sm">KASUS #3</span></div>
-              <div class="absolute top-3 right-3"><span class="bg-neon/20 text-neon text-[10px] font-mono px-2 py-1 rounded-md backdrop-blur-sm">🧬 MARBLING</span></div>
-              <div class="absolute bottom-0 inset-x-0 h-16 bg-gradient-to-t from-[#141B2D] to-transparent"></div>
-            </div>
-            <div class="p-5">
-              <h4 class="font-bold text-base mb-1.5">3. Kebun Terbuka (24°C)</h4>
-              <p class="text-white/40 text-xs leading-relaxed mb-3">Pembusukan lanjut (marbling hijau). Suhu tubuh hampir sama dengan kebun, vena abdomen kehijauan jelas (±24 jam).</p>
-              <span class="badge-neon text-[10px] font-mono px-2 py-0.5 rounded-full">Marbling Hijau</span>
-            </div>
-          </div>
-
-          <!-- Case 4 -->
-          <div onclick="window.location.href='dashboard.html?kasus=4'" class="case-card flex-shrink-0 w-[280px] sm:w-[320px] bento-card rounded-2xl overflow-hidden group cursor-pointer hover:scale-[1.02] transition-transform duration-500">
-            <div class="relative h-44 bg-gradient-to-br from-cyan-900/40 to-blue-400/20 flex items-center justify-center overflow-hidden">
-              <span class="text-5xl group-hover:scale-125 transition-transform duration-500">🌊</span>
-              <div class="case-overlay absolute inset-0 bg-cyan-400/15 backdrop-blur-sm flex items-center justify-center">
-                <a href="dashboard.html?kasus=4" onclick="event.stopPropagation()" class="text-xs font-mono font-bold text-white bg-cyan-600 px-4 py-2 rounded-lg shadow-lg shadow-cyan-600/40 hover:scale-105 transition-transform">BUKA KASUS 4 →</a>
-              </div>
-              <div class="absolute top-3 left-3"><span class="bg-dark/70 text-cyan-400 text-[10px] font-mono px-2 py-1 rounded-md backdrop-blur-sm">KASUS #4</span></div>
-              <div class="absolute top-3 right-3"><span class="bg-cyan-500/20 text-cyan-400 text-[10px] font-mono px-2 py-1 rounded-md backdrop-blur-sm">💧 AIR TAWAR</span></div>
-              <div class="absolute bottom-0 inset-x-0 h-16 bg-gradient-to-t from-[#141B2D] to-transparent"></div>
-            </div>
-            <div class="p-5">
-              <h4 class="font-bold text-base mb-1.5">4. Tenggelam Air Tawar</h4>
-              <p class="text-white/40 text-xs leading-relaxed mb-3">Busa putih halus & kulit keriput (washerwoman skin). Konduksi air dingin cepat (CF 0.5), hemodilusi akut di danau.</p>
-              <span class="badge-tech text-[10px] font-mono px-2 py-0.5 rounded-full">Busa Putih Halus</span>
-            </div>
-          </div>
-
-          <!-- Case 5 -->
-          <div onclick="window.location.href='dashboard.html?kasus=5'" class="case-card flex-shrink-0 w-[280px] sm:w-[320px] bento-card rounded-2xl overflow-hidden group cursor-pointer hover:scale-[1.02] transition-transform duration-500">
-            <div class="relative h-44 bg-gradient-to-br from-teal-900/40 to-teal-500/20 flex items-center justify-center overflow-hidden">
-              <span class="text-5xl group-hover:scale-125 transition-transform duration-500">🌊</span>
-              <div class="case-overlay absolute inset-0 bg-teal-400/15 backdrop-blur-sm flex items-center justify-center">
-                <a href="dashboard.html?kasus=5" onclick="event.stopPropagation()" class="text-xs font-mono font-bold text-white bg-teal-600 px-4 py-2 rounded-lg shadow-lg shadow-teal-600/40 hover:scale-105 transition-transform">BUKA KASUS 5 →</a>
-              </div>
-              <div class="absolute top-3 left-3"><span class="bg-dark/70 text-teal-400 text-[10px] font-mono px-2 py-1 rounded-md backdrop-blur-sm">KASUS #5</span></div>
-              <div class="absolute top-3 right-3"><span class="bg-teal-500/20 text-teal-400 text-[10px] font-mono px-2 py-1 rounded-md backdrop-blur-sm">🧂 AIR LAUT</span></div>
-              <div class="absolute bottom-0 inset-x-0 h-16 bg-gradient-to-t from-[#141B2D] to-transparent"></div>
-            </div>
-            <div class="p-5">
-              <h4 class="font-bold text-base mb-1.5">5. Tenggelam Air Laut</h4>
-              <p class="text-white/40 text-xs leading-relaxed mb-3">Busa kemerahan & kulit merinding (cutis anserina). Edema paru hipertonik hebat akibat cairan salinitas tinggi di dermaga.</p>
-              <span class="badge-forensic text-[10px] font-mono px-2 py-0.5 rounded-full">Busa Kemerahan</span>
-            </div>
-          </div>
-
-          <!-- Case 6 -->
-          <div onclick="window.location.href='dashboard.html?kasus=6'" class="case-card flex-shrink-0 w-[280px] sm:w-[320px] bento-card rounded-2xl overflow-hidden group cursor-pointer hover:scale-[1.02] transition-transform duration-500">
-            <div class="relative h-44 bg-gradient-to-br from-violet-900/40 to-purple-500/20 flex items-center justify-center overflow-hidden">
-              <span class="text-5xl group-hover:scale-125 transition-transform duration-500">⚠️</span>
-              <div class="case-overlay absolute inset-0 bg-purple-400/15 backdrop-blur-sm flex items-center justify-center">
-                <a href="dashboard.html?kasus=6" onclick="event.stopPropagation()" class="text-xs font-mono font-bold text-white bg-purple-600 px-4 py-2 rounded-lg shadow-lg shadow-purple-600/40 hover:scale-105 transition-transform">BUKA KASUS 6 →</a>
-              </div>
-              <div class="absolute top-3 left-3"><span class="bg-dark/70 text-purple-400 text-[10px] font-mono px-2 py-1 rounded-md backdrop-blur-sm">KASUS #6</span></div>
-              <div class="absolute top-3 right-3"><span class="bg-purple-500/20 text-purple-400 text-[10px] font-mono px-2 py-1 rounded-md backdrop-blur-sm">⚠️ JEJAS 'V'</span></div>
-              <div class="absolute bottom-0 inset-x-0 h-16 bg-gradient-to-t from-[#141B2D] to-transparent"></div>
-            </div>
-            <div class="p-5">
-              <h4 class="font-bold text-base mb-1.5">6. Gantung Diri</h4>
-              <p class="text-white/40 text-xs leading-relaxed mb-3">Jejas jerat 'V' & lebam di tungkai kaki. Lebam terkumpul di ekstremitas bawah karena gravitasi vertikal, petechiae pada mata.</p>
-              <span class="badge-forensic text-[10px] font-mono px-2 py-0.5 rounded-full">Jejas Jerat 'V'</span>
-            </div>
-          </div>
-
-          <!-- Case 7 -->
-          <div onclick="window.location.href='dashboard.html?kasus=7'" class="case-card flex-shrink-0 w-[280px] sm:w-[320px] bento-card rounded-2xl overflow-hidden group cursor-pointer hover:scale-[1.02] transition-transform duration-500">
-            <div class="relative h-44 bg-gradient-to-br from-rose-900/40 to-pink-500/20 flex items-center justify-center overflow-hidden">
-              <span class="text-5xl group-hover:scale-125 transition-transform duration-500">☠️</span>
-              <div class="case-overlay absolute inset-0 bg-rose-400/15 backdrop-blur-sm flex items-center justify-center">
-                <a href="dashboard.html?kasus=7" onclick="event.stopPropagation()" class="text-xs font-mono font-bold text-white bg-rose-600 px-4 py-2 rounded-lg shadow-lg shadow-rose-600/40 hover:scale-105 transition-transform">BUKA KASUS 7 →</a>
-              </div>
-              <div class="absolute top-3 left-3"><span class="bg-dark/70 text-rose-400 text-[10px] font-mono px-2 py-1 rounded-md backdrop-blur-sm">KASUS #7</span></div>
-              <div class="absolute top-3 right-3"><span class="bg-rose-500/20 text-rose-400 text-[10px] font-mono px-2 py-1 rounded-md backdrop-blur-sm">💀 TOKSIN</span></div>
-              <div class="absolute bottom-0 inset-x-0 h-16 bg-gradient-to-t from-[#141B2D] to-transparent"></div>
-            </div>
-            <div class="p-5">
-              <h4 class="font-bold text-base mb-1.5">7. Keracunan Metanol</h4>
-              <p class="text-white/40 text-xs leading-relaxed mb-3">Sianosis bibir & pupil midriasis. Intoksikasi alkohol oplosan, sianosis kebiruan gelap pada bibir, lebam ungu masih memudar.</p>
-              <span class="badge-forensic text-[10px] font-mono px-2 py-0.5 rounded-full">Sianosis & Midriasis</span>
-            </div>
-          </div>
-
-        </div>
-      </div>
-
-      <!-- Dots -->
-      <div class="flex items-center justify-center gap-2 mt-8">
-        <div id="case-dots" class="flex items-center gap-2"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ═══ CTA SECTION: MULAI INVESTIGASI SEKARANG ═══ -->
-  <section class="relative py-16 sm:py-24 overflow-hidden">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="bento-card glow-card rounded-3xl p-8 sm:p-14 relative overflow-hidden border border-electric/30 text-center">
-        <!-- Glow accents -->
-        <div class="absolute -top-24 -left-24 w-72 h-72 bg-electric/15 rounded-full blur-[90px] pointer-events-none"></div>
-        <div class="absolute -bottom-24 -right-24 w-72 h-72 bg-neon/10 rounded-full blur-[90px] pointer-events-none"></div>
-
-        <div class="relative z-10">
-          <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-electric/15 border border-electric/30 text-electric text-xs font-mono mb-4">
-            <span class="w-2 h-2 rounded-full bg-neon animate-pulse"></span>
-            SIAP MEMECAHKAN KASUS?
-          </span>
-          <h2 class="text-3xl sm:text-5xl font-black tracking-tight mb-4 text-white">
-            Masuk ke <span class="text-electric text-glow-electric">Command Center</span> Forensik
-          </h2>
-          <p class="text-white/50 text-sm sm:text-base max-w-xl mx-auto mb-8 leading-relaxed">
-            Pilih salah satu dari 7 kasus klinis, hubungkan smartphone untuk scan AR, olah rumus Nomogram Henssge di laptop, dan buktikan jam kematian korban!
+      <div class="comp-side-panel">
+        <div>
+          <h3 class="spec-title" style="margin-bottom: var(--space-xs);">Dua Perangkat</h3>
+          <p class="spec-desc">
+            HP memindai 3D, laptop menghitung Nomogram Henssge.
           </p>
+        </div>
 
-          <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <a href="dashboard.html" class="magnetic-btn group relative inline-flex items-center gap-3 px-8 py-4 rounded-xl bg-electric text-white font-bold text-base overflow-hidden transition-all duration-300 hover:shadow-[0_0_50px_rgba(67,112,231,0.5)] hover:scale-105 active:scale-95">
-              <span class="relative z-10 flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-neon animate-pulse"></span>
-                Buka Command Center (Web)
-              </span>
-              <svg class="w-5 h-5 relative z-10 group-hover:translate-x-1 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
-              <div class="absolute inset-0 bg-gradient-to-r from-electric to-blue-500 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-            </a>
-            <a href="mobile.html" target="_blank" class="magnetic-btn inline-flex items-center gap-3 px-8 py-4 rounded-xl border border-neon/30 text-neon font-semibold text-base hover:bg-neon/10 hover:border-neon hover:scale-105 active:scale-95 transition-all duration-300">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>
-              Buka Scanner HP (Mobile) ↗
-            </a>
+        <div class="platform-links">
+          <a href="dashboard.html" class="platform-link-row">
+            <div>
+              <div class="slot-title">Workstation Laptop</div>
+              <div class="slot-sub">Kalkulator &amp; otopsi</div>
+            </div>
+            <span class="case-link">Buka</span>
+          </a>
+
+          <a href="mobile.html" target="_blank" class="platform-link-row">
+            <div>
+              <div class="slot-title">Scanner Mobile AR</div>
+              <div class="slot-sub">Pemindai 3D &amp; telemetri</div>
+            </div>
+            <span class="case-link">Buka</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 2: Alur Investigasi (Cara Bermain) -->
+  <section id="cara-bermain" class="section-band" aria-labelledby="head-alur">
+    <div class="section-band-inner">
+      <div class="section-head">
+        <h2 id="head-alur" class="section-title">Alur Investigasi</h2>
+      </div>
+
+      <div class="steps-list">
+        <div class="step-item">
+          <div class="accordion-trigger" data-accordion="step1" role="button" tabindex="0">
+            <div>
+              <h3 class="step-heading">1. Setup Skenario TKP</h3>
+              <p class="step-summary">Input suhu lingkungan, berat badan, dan faktor pakaian di laptop.</p>
+            </div>
+            <svg class="accordion-icon rotated" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m6-6H6"/>
+            </svg>
+          </div>
+          <div class="accordion-body open" id="step1">
+            <ul class="step-detail-list">
+              <li>Pilih kasus yang sesuai di dashboard laptop.</li>
+              <li>Hubungkan Mobile AR melalui QR atau kode ruang.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="step-item">
+          <div class="accordion-trigger" data-accordion="step2" role="button" tabindex="0">
+            <div>
+              <h3 class="step-heading">2. Pindai Papan AR</h3>
+              <p class="step-summary">Arahkan kamera HP ke blueprint untuk menampilkan model 3D korban.</p>
+            </div>
+            <svg class="accordion-icon" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m6-6H6"/>
+            </svg>
+          </div>
+          <div class="accordion-body" id="step2">
+            <ul class="step-detail-list">
+              <li>Visual 3D otomatis menyesuaikan tanda patologi tiap kasus.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="step-item">
+          <div class="accordion-trigger" data-accordion="step3" role="button" tabindex="0">
+            <div>
+              <h3 class="step-heading">3. Uji Empat Slot</h3>
+              <p class="step-summary">Taruh kartu tindakan di slot papan untuk mengecek suhu dan lebam.</p>
+            </div>
+            <svg class="accordion-icon" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m6-6H6"/>
+            </svg>
+          </div>
+          <div class="accordion-body" id="step3">
+            <ul class="step-detail-list">
+              <li>Ketik angka suhu rektal dari layar HP ke dashboard laptop.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="step-item">
+          <div class="accordion-trigger" data-accordion="step4" role="button" tabindex="0">
+            <div>
+              <h3 class="step-heading">4. Kalkulasi &amp; Vonis</h3>
+              <p class="step-summary">Hitung estimasi Henssge, pilih temuan klinis, dan verifikasi otopsi.</p>
+            </div>
+            <svg class="accordion-icon" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m6-6H6"/>
+            </svg>
+          </div>
+          <div class="accordion-body" id="step4">
+            <ul class="step-detail-list">
+              <li>Raih hingga 100 poin saat estimasi waktu dan sebab kematian tepat.</li>
+            </ul>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ═══ FOOTER ═══ -->
-  <footer class="relative border-t border-white/5 py-12">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-      
-      <!-- Institutional & Team Accreditation -->
-      <div class="flex flex-wrap items-center justify-center gap-4 sm:gap-6 pb-6 border-b border-white/5">
-        <div class="flex items-center gap-4 bg-white/95 rounded-xl px-4 py-2 border border-slate-200 shadow-sm">
-          <img src="assets/logo-telkom-university.png" alt="Telkom University" class="h-8 w-auto object-contain">
-          <div class="h-6 w-px bg-slate-300"></div>
-          <img src="assets/logo-fakultas-kedokteran.png" alt="Fakultas Kedokteran Telkom University" class="h-7 w-auto object-contain">
-        </div>
-        <div class="flex items-center gap-2.5 bg-slate-900 border border-cyan-500/30 rounded-xl px-4 py-2 shadow-sm">
-          <img src="assets/logo-team-autopsy.png" alt="Tim A.U.T.O.P.S.Y." class="h-8 w-8 object-contain drop-shadow-[0_0_6px_rgba(6,182,212,0.6)]">
-          <div class="text-left">
-            <span class="text-[11px] font-mono text-cyan-400 font-bold block leading-tight">TIM A.U.T.O.P.S.Y.</span>
-            <span class="text-[9px] font-mono text-slate-400 block leading-tight">Forensic & AR Investigation Team</span>
-          </div>
-        </div>
+  <!-- Section 3: Tujuh Studi Kasus Klinis -->
+  <section id="kasus" class="section-block" aria-labelledby="head-kasus">
+    <div class="section-head">
+      <div>
+        <h2 id="head-kasus" class="section-title">Studi Kasus Klinis</h2>
       </div>
 
-      <div class="flex flex-col md:flex-row items-center justify-between gap-6">
-        <a href="#" class="flex items-center gap-2 group">
-          <div class="w-8 h-8 rounded-lg bg-electric/20 border border-electric/40 flex items-center justify-center group-hover:bg-electric/30 group-hover:scale-110 transition-all duration-300">
-            <svg class="w-4 h-4 text-electric" fill="currentColor" viewBox="0 0 20 20"><path d="M10 2a8 8 0 100 16 8 8 0 000-16zm1 11H9v-2h2v2zm0-4H9V5h2v4z"/></svg>
+      <div class="carousel-controls">
+        <button type="button" onclick="prevCase()" class="icon-btn" aria-label="Kasus sebelumnya">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+          </svg>
+        </button>
+        <button type="button" onclick="nextCase()" class="icon-btn" aria-label="Kasus berikutnya">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+          </svg>
+        </button>
+        <span class="num slot-sub" style="margin-left: var(--space-xs);">
+          <span id="case-counter">1</span> / 7
+        </span>
+      </div>
+    </div>
+
+    <div class="carousel-viewport">
+      <div id="cases-container" class="cases-track">
+
+        <article onclick="window.location.href='dashboard.html?kasus=1'" class="case-card">
+          <div>
+            <div class="case-meta-row">
+              <span class="num slot-sub">Kasus 01</span>
+              <span class="stage-tag num">20°C · CF 1.0</span>
+            </div>
+            <h3 class="case-title">Kamar Mandi Ber-AC</h3>
+            <p class="case-desc">Henti jantung mendadak di ruangan dingin. Lebam punggung masih memudar saat ditekan.</p>
           </div>
-          <span class="font-bold text-sm tracking-widest text-white/50 group-hover:text-white/80 transition-colors">PMI<span class="text-electric">CLOCK</span> <span class="text-white/20">AR</span></span>
-        </a>
-        <p class="text-white/30 text-xs font-mono text-center">FAKULTAS KEDOKTERAN TELKOM UNIVERSITY × TIM A.U.T.O.P.S.Y.</p>
-        <span class="text-white/30 text-xs font-mono">&copy; 2026 PMI Forensic Clock AR</span>
+          <a href="dashboard.html?kasus=1" onclick="event.stopPropagation()" class="case-link">Buka Kasus 1</a>
+        </article>
+
+        <article onclick="window.location.href='dashboard.html?kasus=2'" class="case-card">
+          <div>
+            <div class="case-meta-row">
+              <span class="num slot-sub">Kasus 02</span>
+              <span class="stage-tag num">33°C · CF 1.3</span>
+            </div>
+            <h3 class="case-title">Gudang Pabrik Tertutup</h3>
+            <p class="case-desc">Suhu lingkungan tinggi dengan pakaian jaket tebal. Lebam menetap dan distensi gas awal.</p>
+          </div>
+          <a href="dashboard.html?kasus=2" onclick="event.stopPropagation()" class="case-link">Buka Kasus 2</a>
+        </article>
+
+        <article onclick="window.location.href='dashboard.html?kasus=3'" class="case-card">
+          <div>
+            <div class="case-meta-row">
+              <span class="num slot-sub">Kasus 03</span>
+              <span class="stage-tag num">24°C · CF 1.1</span>
+            </div>
+            <h3 class="case-title">Kebun Area Terbuka</h3>
+            <p class="case-desc">Pembusukan lanjut dengan suhu rektal mendekati suhu lingkungan dan marbling vena hijau.</p>
+          </div>
+          <a href="dashboard.html?kasus=3" onclick="event.stopPropagation()" class="case-link">Buka Kasus 3</a>
+        </article>
+
+        <article onclick="window.location.href='dashboard.html?kasus=4'" class="case-card">
+          <div>
+            <div class="case-meta-row">
+              <span class="num slot-sub">Kasus 04</span>
+              <span class="stage-tag num">22°C · CF 0.5</span>
+            </div>
+            <h3 class="case-title">Tenggelam Air Tawar</h3>
+            <p class="case-desc">Konduksi panas air cepat dengan temuan busa putih halus pada hidung dan mulut korban.</p>
+          </div>
+          <a href="dashboard.html?kasus=4" onclick="event.stopPropagation()" class="case-link">Buka Kasus 4</a>
+        </article>
+
+        <article onclick="window.location.href='dashboard.html?kasus=5'" class="case-card">
+          <div>
+            <div class="case-meta-row">
+              <span class="num slot-sub">Kasus 05</span>
+              <span class="stage-tag num">26°C · CF 0.5</span>
+            </div>
+            <h3 class="case-title">Tenggelam Air Laut</h3>
+            <p class="case-desc">Edema paru hipertonik di perairan pesisir dengan busa kasar kemerahan dari saluran napas.</p>
+          </div>
+          <a href="dashboard.html?kasus=5" onclick="event.stopPropagation()" class="case-link">Buka Kasus 5</a>
+        </article>
+
+        <article onclick="window.location.href='dashboard.html?kasus=6'" class="case-card">
+          <div>
+            <div class="case-meta-row">
+              <span class="num slot-sub">Kasus 06</span>
+              <span class="stage-tag num">18°C · CF 1.0</span>
+            </div>
+            <h3 class="case-title">Asfiksia Gantung Diri</h3>
+            <p class="case-desc">Hipostasis vertikal dengan lebam terkumpul di ujung tungkai bawah serta jejas jerat berbentuk V.</p>
+          </div>
+          <a href="dashboard.html?kasus=6" onclick="event.stopPropagation()" class="case-link">Buka Kasus 6</a>
+        </article>
+
+        <article onclick="window.location.href='dashboard.html?kasus=7'" class="case-card">
+          <div>
+            <div class="case-meta-row">
+              <span class="num slot-sub">Kasus 07</span>
+              <span class="stage-tag num">24°C · CF 1.0</span>
+            </div>
+            <h3 class="case-title">Intoksikasi Metanol Akut</h3>
+            <p class="case-desc">Asidosis metabolik akibat alkohol oplosan dengan tanda sianosis bibir gelap dan pupil midriasis.</p>
+          </div>
+          <a href="dashboard.html?kasus=7" onclick="event.stopPropagation()" class="case-link">Buka Kasus 7</a>
+        </article>
+
+      </div>
+    </div>
+
+    <div class="dots-row" id="case-dots"></div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-logos">
+        <img src="assets/logo-telkom-university.png" alt="Telkom University" class="footer-logo-img">
+        <img src="assets/logo-fakultas-kedokteran.png" alt="Fakultas Kedokteran Telkom University" class="footer-logo-img">
+        <img src="assets/logo-team-autopsy.png" alt="Tim Autopsy" class="footer-logo-img">
       </div>
 
-      <p class="text-center font-mono text-[10px] text-white/20">
-        <span class="text-electric/40">root@forensic-lab</span>:<span class="text-white/30">~</span>$ system status: <span class="text-neon/40">OPERATIONAL</span><span class="tw-cursor" style="height:10px;"></span>
-      </p>
+      <div class="footer-meta">
+        Fakultas Kedokteran Telkom University, Tim A.U.T.O.P.S.Y. (2026)
+      </div>
     </div>
   </footer>
 
-  <!-- ═══ MODAL BLUEPRINT ANATOMI BOARD A4/A5 ═══ -->
-  <div id="modal-blueprint" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 hidden flex items-center justify-center p-4" onclick="tutupModalBlueprint(event)">
-    <div class="bg-slate-900 border-2 border-electric/40 rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl relative overflow-hidden" onclick="event.stopPropagation()">
-      <div class="flex items-center justify-between border-b border-electric/20 pb-4 mb-6">
+  <!-- Modal Blueprint Anatomi Board A4/A5 -->
+  <div id="modal-blueprint" class="modal-backdrop hidden" onclick="tutupModalBlueprint(event)">
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="modal-head">
         <div>
-          <span class="badge-forensic text-[10px] font-mono px-2.5 py-0.5 rounded-full mb-1 inline-block">KOMPONEN 01: IMAGE TARGET</span>
-          <h3 class="text-xl sm:text-2xl font-black text-white">Board Utama — Blueprint Anatomi (A4/A5)</h3>
-          <p class="text-xs text-white/50">Papan fisik meja permainan sebagai target deteksi Augmented Reality.</p>
+          <h3 class="stage-title">Layout Papan Utama: Blueprint Anatomi (A4/A5)</h3>
+          <p class="slot-sub">Target deteksi kamera Augmented Reality dan penempatan kartu tindakan.</p>
         </div>
-        <button onclick="tutupModalBlueprint()" class="w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center transition">✕</button>
+        <button type="button" onclick="tutupModalBlueprint()" class="icon-btn" aria-label="Tutup jendela">✕</button>
       </div>
 
-      <!-- Blueprint Drawing Preview -->
-      <div class="relative bg-slate-950 border border-electric/30 rounded-2xl p-5 mb-6 overflow-hidden">
-        <div class="absolute inset-0 opacity-10 pointer-events-none" style="background-image: linear-gradient(rgba(67,112,231,0.4) 1px, transparent 1px), linear-gradient(90deg, rgba(67,112,231,0.4) 1px, transparent 1px); background-size: 24px 24px;"></div>
+      <p class="spec-desc">
+        Letakkan papan cetak ini di tengah meja investigasi. Saat kamera Mobile AR diarahkan ke papan, model anatomi 3D akan terproyeksi tepat di atas ke-4 slot pemeriksaan berikut:
+      </p>
 
-        <!-- Target AR Corners -->
-        <div class="absolute top-3 left-3 w-6 h-6 border-t-2 border-l-2 border-electric"></div>
-        <div class="absolute top-3 right-3 w-6 h-6 border-t-2 border-r-2 border-electric"></div>
-        <div class="absolute bottom-3 left-3 w-6 h-6 border-b-2 border-l-2 border-electric"></div>
-        <div class="absolute bottom-3 right-3 w-6 h-6 border-b-2 border-r-2 border-electric"></div>
-
-        <div class="text-center py-4">
-          <!-- Body Silhouette SVG -->
-          <div class="w-24 h-44 mx-auto relative mb-3">
-            <svg viewBox="0 0 100 200" class="w-full h-full text-electric/40 stroke-current fill-electric/10 stroke-1">
-              <!-- Head -->
-              <circle cx="50" cy="20" r="14"/>
-              <!-- Neck & Torso -->
-              <path d="M44 34 L56 34 L62 50 L64 100 L56 125 L44 125 L36 100 L38 50 Z"/>
-              <!-- Arms -->
-              <path d="M38 50 L20 100 L25 105 L40 60"/>
-              <path d="M62 50 L80 100 L75 105 L60 60"/>
-              <!-- Legs -->
-              <path d="M44 125 L40 185 L48 185 L50 135"/>
-              <path d="M56 125 L60 185 L52 185 L50 135"/>
-            </svg>
-            <div class="absolute top-2 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-purple-950/80 border border-purple-500/50 text-[9px] font-mono text-purple-300 rounded">KEPALA</div>
-            <div class="absolute top-14 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-rose-950/80 border border-rose-500/50 text-[9px] font-mono text-rose-300 rounded">DADA</div>
-            <div class="absolute top-24 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-amber-950/80 border border-amber-500/50 text-[9px] font-mono text-amber-300 rounded">ABDOMEN</div>
-            <div class="absolute top-32 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-blue-950/80 border border-blue-500/50 text-[9px] font-mono text-blue-300 rounded">PELVIS</div>
-          </div>
-          <p class="text-xs font-mono text-electric tracking-widest font-bold">AREA UTAMA: IMAGE TARGET 3D ANATOMI (AUTO-SYNC)</p>
-          <p class="text-[11px] text-white/40 mt-1">Kamera smartphone memunculkan model 3D manusia berbaring di atas siluet ini.</p>
+      <div class="bp-diagram-grid">
+        <div id="bp-slot-kepala" class="bp-slot-box">
+          <span class="num spec-num">Slot 01</span>
+          <span class="slot-title">Kepala &amp; Leher</span>
+          <span class="slot-sub">Kartu inspeksi optik</span>
         </div>
-
-        <!-- 4 Kotak Slot di Bagian Bawah -->
-        <div class="pt-4 border-t border-white/10">
-          <p class="text-[10px] font-mono text-neon/80 text-center uppercase tracking-wider mb-2 font-bold">4 KOTAK SLOT UNIVERSAL DI BAGIAN BAWAH BOARD:</p>
-          <div class="grid grid-cols-4 gap-2 text-center text-xs">
-            <div id="bp-slot-kepala" class="p-2 rounded-lg bg-purple-950/40 border border-purple-500/30">
-              <span class="block text-lg">💀</span>
-              <span class="font-bold text-purple-300 block text-[10px]">SLOT 1</span>
-              <span class="text-[9px] text-white/50 block">Kartu Inspeksi</span>
-            </div>
-            <div id="bp-slot-dada" class="p-2 rounded-lg bg-rose-950/40 border border-rose-500/30">
-              <span class="block text-lg">🫀</span>
-              <span class="font-bold text-rose-300 block text-[10px]">SLOT 2</span>
-              <span class="text-[9px] text-white/50 block">Uji Lebam</span>
-            </div>
-            <div id="bp-slot-abdomen" class="p-2 rounded-lg bg-amber-950/40 border border-amber-500/30">
-              <span class="block text-lg">🦠</span>
-              <span class="font-bold text-amber-300 block text-[10px]">SLOT 3</span>
-              <span class="text-[9px] text-white/50 block">Pembusukan</span>
-            </div>
-            <div id="bp-slot-pelvis" class="p-2 rounded-lg bg-blue-950/40 border border-blue-500/30">
-              <span class="block text-lg">🌡️</span>
-              <span class="font-bold text-blue-300 block text-[10px]">SLOT 4</span>
-              <span class="text-[9px] text-white/50 block">Termometer</span>
-            </div>
-          </div>
+        <div id="bp-slot-dada" class="bp-slot-box">
+          <span class="num spec-num">Slot 02</span>
+          <span class="slot-title">Dada (Thorax)</span>
+          <span class="slot-sub">Kartu uji tekan lebam</span>
+        </div>
+        <div id="bp-slot-abdomen" class="bp-slot-box">
+          <span class="num spec-num">Slot 03</span>
+          <span class="slot-title">Abdomen</span>
+          <span class="slot-sub">Kartu pembusukan</span>
+        </div>
+        <div id="bp-slot-pelvis" class="bp-slot-box">
+          <span class="num spec-num">Slot 04</span>
+          <span class="slot-title">Pelvis (Rektal)</span>
+          <span class="slot-sub">Kartu termometer 3D</span>
         </div>
       </div>
 
-      <!-- Action buttons in modal -->
-      <div class="flex flex-col sm:flex-row gap-3">
-        <button onclick="window.print()" class="flex-1 bg-electric hover:bg-blue-600 text-white font-bold py-3 rounded-xl text-xs uppercase tracking-wider transition shadow-lg shadow-electric/30 flex items-center justify-center gap-2">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-          Cetak Blueprint Board (Print / PDF)
+      <div style="display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-lg);">
+        <button type="button" onclick="window.print()" class="btn btn-primary btn-nav">
+          Cetak Blueprint (PDF)
         </button>
-        <button onclick="tutupModalBlueprint()" class="bg-slate-800 hover:bg-slate-700 text-white font-bold px-6 py-3 rounded-xl text-xs uppercase tracking-wider transition">
+        <button type="button" onclick="tutupModalBlueprint()" class="btn btn-nav">
           Tutup
         </button>
       </div>
     </div>
   </div>
 
-  <!-- ═══════════════════ JAVASCRIPT ═══════════════════ -->
   <script>
   (function() {
     'use strict';
 
-    // ── Loading Screen Controller with 3-Logo Showcase ──
+    // Startup Loader Controller
     let isLoaderDismissed = false;
     function dismissLoader() {
       if (isLoaderDismissed) return;
@@ -1154,45 +1322,35 @@
       if (loaderEl) {
         loaderEl.classList.add('hidden');
       }
-      const navEl = document.getElementById('navbar');
-      if (navEl) {
-        navEl.style.transform = 'translateY(0)';
-      }
-      // Trigger hero reveals
-      document.querySelectorAll('#hero .reveal').forEach(el => el.classList.add('visible'));
-      if (typeof startCounters === 'function') startCounters();
-      if (typeof startTypewriter === 'function') startTypewriter();
     }
     window.dismissLoader = dismissLoader;
 
-    // Skip loader on Enter or Space key
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         dismissLoader();
       }
     });
 
-    // Staged progress boot sequence
     const loaderBar = document.getElementById('loader-progress-bar');
     const loaderPercent = document.getElementById('loader-percent');
     const loaderStatus = document.getElementById('loader-status-text');
 
     const progressSteps = [
-      { pct: 28, text: 'MEMUAT PROTOKOL MEDIKOLEGAL...', duration: 420 },
-      { pct: 60, text: 'SINKRONISASI NOMOGRAM HENSSGE...', duration: 580 },
-      { pct: 88, text: 'KALIBRASI DEDUCTION ENGINE...', duration: 520 },
-      { pct: 100, text: 'SISTEM SIAP. MEMASUKI LAB...', duration: 400 }
+      { pct: 28, text: 'Memuat protokol medikolegal…', duration: 380 },
+      { pct: 62, text: 'Sinkronisasi Nomogram Henssge…', duration: 480 },
+      { pct: 90, text: 'Kalibrasi modul pemeriksaan AR…', duration: 420 },
+      { pct: 100, text: 'Sistem siap.', duration: 320 }
     ];
 
     let currentStepIndex = 0;
     function advanceLoader() {
       if (isLoaderDismissed) return;
       if (currentStepIndex >= progressSteps.length) {
-        setTimeout(dismissLoader, 350);
+        setTimeout(dismissLoader, 280);
         return;
       }
       const step = progressSteps[currentStepIndex];
-      if (loaderBar) loaderBar.style.width = step.pct + '%';
+      if (loaderBar) loaderBar.style.transform = 'scaleX(' + (step.pct / 100) + ')';
       if (loaderPercent) loaderPercent.textContent = step.pct + '%';
       if (loaderStatus) loaderStatus.textContent = step.text;
       currentStepIndex++;
@@ -1205,169 +1363,19 @@
       advanceLoader();
     }
 
-    // ── Scroll Progress ──
-    const progressBar = document.getElementById('scroll-progress');
-    window.addEventListener('scroll', () => {
-      const scrollTop = window.scrollY;
-      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-      progressBar.style.width = (scrollTop / docHeight * 100) + '%';
-    }, { passive: true });
-
-    // ── Cursor Glow (desktop) ──
-    const cursorGlow = document.getElementById('cursor-glow');
-    if (window.matchMedia('(pointer: fine)').matches) {
-      document.addEventListener('mousemove', e => {
-        cursorGlow.style.left = e.clientX + 'px';
-        cursorGlow.style.top = e.clientY + 'px';
-      }, { passive: true });
-    }
-
-    // ── Particle System ──
-    const canvas = document.getElementById('particles');
-    const ctx = canvas.getContext('2d');
-    let particles = [];
-    const PARTICLE_COUNT = 40;
-
-    function resizeCanvas() {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    }
-    resizeCanvas();
-    window.addEventListener('resize', resizeCanvas);
-
-    class Particle {
-      constructor() { this.reset(); }
-      reset() {
-        this.x = Math.random() * canvas.width;
-        this.y = Math.random() * canvas.height;
-        this.size = Math.random() * 1.5 + 0.5;
-        this.speedX = (Math.random() - 0.5) * 0.3;
-        this.speedY = (Math.random() - 0.5) * 0.3;
-        this.opacity = Math.random() * 0.3 + 0.05;
-        this.color = Math.random() > 0.7 ? '67,112,231' : (Math.random() > 0.5 ? '208,246,111' : '255,255,255');
-      }
-      update() {
-        this.x += this.speedX;
-        this.y += this.speedY;
-        if (this.x < 0 || this.x > canvas.width || this.y < 0 || this.y > canvas.height) this.reset();
-      }
-      draw() {
-        ctx.beginPath();
-        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${this.color},${this.opacity})`;
-        ctx.fill();
-      }
-    }
-
-    for (let i = 0; i < PARTICLE_COUNT; i++) particles.push(new Particle());
-
-    function animateParticles() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      particles.forEach(p => { p.update(); p.draw(); });
-      // Draw connections
-      for (let i = 0; i < particles.length; i++) {
-        for (let j = i + 1; j < particles.length; j++) {
-          const dx = particles[i].x - particles[j].x;
-          const dy = particles[i].y - particles[j].y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < 120) {
-            ctx.beginPath();
-            ctx.moveTo(particles[i].x, particles[i].y);
-            ctx.lineTo(particles[j].x, particles[j].y);
-            ctx.strokeStyle = `rgba(67,112,231,${0.03 * (1 - dist / 120)})`;
-            ctx.lineWidth = 0.5;
-            ctx.stroke();
-          }
+    // Smooth anchor scroll
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+      anchor.addEventListener('click', function(e) {
+        e.preventDefault();
+        const target = document.querySelector(this.getAttribute('href'));
+        if (target) {
+          const top = target.getBoundingClientRect().top + window.scrollY - 72;
+          window.scrollTo({ top, behavior: 'smooth' });
         }
-      }
-      requestAnimationFrame(animateParticles);
-    }
-    animateParticles();
-
-    // ── Scroll Reveal (IntersectionObserver) ──
-    const revealObserver = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          const delay = parseFloat(entry.target.style.transitionDelay) || 0;
-          setTimeout(() => entry.target.classList.add('visible'), delay * 1000);
-          revealObserver.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
-
-    document.querySelectorAll('.reveal, .reveal-left, .reveal-right, .reveal-scale').forEach(el => {
-      // Don't observe hero items — they trigger after loader
-      if (!el.closest('#hero')) revealObserver.observe(el);
-    });
-
-    // ── 3D Tilt Cards ──
-    document.querySelectorAll('.tilt-card').forEach(card => {
-      card.addEventListener('mousemove', e => {
-        const rect = card.getBoundingClientRect();
-        const x = (e.clientX - rect.left) / rect.width - 0.5;
-        const y = (e.clientY - rect.top) / rect.height - 0.5;
-        card.style.transform = `perspective(800px) rotateY(${x * 8}deg) rotateX(${-y * 8}deg) scale(1.02)`;
-      });
-      card.addEventListener('mouseleave', () => {
-        card.style.transform = 'perspective(800px) rotateY(0) rotateX(0) scale(1)';
       });
     });
 
-    // ── Magnetic Buttons ──
-    document.querySelectorAll('.magnetic-btn').forEach(btn => {
-      btn.addEventListener('mousemove', e => {
-        const rect = btn.getBoundingClientRect();
-        const x = e.clientX - rect.left - rect.width / 2;
-        const y = e.clientY - rect.top - rect.height / 2;
-        btn.style.transform = `translate(${x * 0.15}px, ${y * 0.15}px) scale(1.05)`;
-      });
-      btn.addEventListener('mouseleave', () => {
-        btn.style.transform = '';
-      });
-      // Ripple effect
-      btn.addEventListener('click', function(e) {
-        const ripple = document.createElement('span');
-        ripple.className = 'btn-ripple';
-        const rect = this.getBoundingClientRect();
-        const size = Math.max(rect.width, rect.height);
-        ripple.style.width = ripple.style.height = size + 'px';
-        ripple.style.left = (e.clientX - rect.left - size / 2) + 'px';
-        ripple.style.top = (e.clientY - rect.top - size / 2) + 'px';
-        this.appendChild(ripple);
-        setTimeout(() => ripple.remove(), 600);
-      });
-    });
-
-    // ── Counter Animation ──
-    function startCounters() {
-      document.querySelectorAll('.counter-num').forEach(counter => {
-        const target = parseInt(counter.dataset.target);
-        let current = 0;
-        const increment = target / 40;
-        const timer = setInterval(() => {
-          current += increment;
-          if (current >= target) { current = target; clearInterval(timer); }
-          counter.textContent = Math.round(current);
-        }, 40);
-      });
-    }
-
-    // ── Typewriter Effect ──
-    function startTypewriter() {
-      const el = document.getElementById('typewriter');
-      const text = 'Pecahkan Misteri Kematian dengan Augmented Reality.';
-      let i = 0;
-      function type() {
-        if (i < text.length) {
-          el.textContent += text.charAt(i);
-          i++;
-          setTimeout(type, 35 + Math.random() * 30);
-        }
-      }
-      type();
-    }
-
-    // ── Accordion (Steps) ──
+    // Accordion steps
     document.querySelectorAll('.accordion-trigger').forEach(trigger => {
       trigger.addEventListener('click', () => {
         const targetId = trigger.dataset.accordion;
@@ -1375,68 +1383,23 @@
         const icon = trigger.querySelector('.accordion-icon');
         const isOpen = body.classList.contains('open');
 
-        // Close all
         document.querySelectorAll('.accordion-body').forEach(b => b.classList.remove('open'));
         document.querySelectorAll('.accordion-icon').forEach(ic => ic.classList.remove('rotated'));
 
         if (!isOpen) {
           body.classList.add('open');
-          icon.classList.add('rotated');
+          if (icon) icon.classList.add('rotated');
         }
       });
     });
 
-    // ── Parallax on scroll ──
-    window.addEventListener('scroll', () => {
-      const scrollY = window.scrollY;
-      document.querySelectorAll('.parallax-slow').forEach(el => {
-        const speed = parseFloat(el.dataset.speed) || 0.02;
-        el.style.transform = `translateY(${scrollY * speed * -50}px)`;
-      });
-    }, { passive: true });
-
-    // ── Navbar hide/show on scroll direction ──
-    let lastScrollY = 0;
-    const navbar = document.getElementById('navbar');
-    window.addEventListener('scroll', () => {
-      const currentScroll = window.scrollY;
-      if (currentScroll > 100) {
-        navbar.classList.add('border-white/10', 'shadow-lg', 'shadow-black/10');
-        navbar.classList.remove('border-white/5');
-        if (currentScroll > lastScrollY && currentScroll > 300) {
-          navbar.style.transform = 'translateY(-100%)';
-        } else {
-          navbar.style.transform = 'translateY(0)';
-        }
-      } else {
-        navbar.style.transform = 'translateY(0)';
-        navbar.classList.remove('border-white/10');
-        navbar.classList.add('border-white/5');
-      }
-      lastScrollY = currentScroll;
-    }, { passive: true });
-
-    // ── Smooth scroll ──
-    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-      anchor.addEventListener('click', function(e) {
-        e.preventDefault();
-        const target = document.querySelector(this.getAttribute('href'));
-        if (target) {
-          const offset = 80;
-          const top = target.getBoundingClientRect().top + window.scrollY - offset;
-          window.scrollTo({ top, behavior: 'smooth' });
-        }
-      });
-    });
-
-    // ── Cases Carousel ──
+    // Cases Carousel
     const casesContainer = document.getElementById('cases-container');
     const caseCounter = document.getElementById('case-counter');
     const dotsContainer = document.getElementById('case-dots');
     const totalCases = 7;
     let currentCase = 0;
-    let cardWidth = 0;
-    let isDragging = false, dragStartX = 0, dragScrollLeft = 0;
+    let cardWidth = 336;
 
     function calculateCardWidth() {
       const card = casesContainer.querySelector('.case-card');
@@ -1445,25 +1408,24 @@
 
     function updateCarousel(animate = true) {
       calculateCardWidth();
-      const maxOffset = casesContainer.scrollWidth - casesContainer.parentElement.offsetWidth;
+      const maxOffset = Math.max(0, casesContainer.scrollWidth - casesContainer.parentElement.offsetWidth);
       const targetOffset = Math.min(currentCase * cardWidth, maxOffset);
-      casesContainer.style.transition = animate ? 'transform 0.7s cubic-bezier(0.16,1,0.3,1)' : 'none';
+      casesContainer.style.transition = animate ? 'transform 380ms cubic-bezier(0.16, 1, 0.3, 1)' : 'none';
       casesContainer.style.transform = `translateX(-${targetOffset}px)`;
       caseCounter.textContent = currentCase + 1;
       document.querySelectorAll('.case-dot').forEach((dot, i) => {
-        dot.classList.toggle('bg-electric', i === currentCase);
-        dot.style.width = i === currentCase ? '24px' : '8px';
+        dot.classList.toggle('is-active', i === currentCase);
       });
     }
 
     window.nextCase = function() { currentCase = (currentCase + 1) % totalCases; updateCarousel(); };
     window.prevCase = function() { currentCase = (currentCase - 1 + totalCases) % totalCases; updateCarousel(); };
 
-    // Create dots
     for (let i = 0; i < totalCases; i++) {
       const dot = document.createElement('button');
-      dot.className = 'case-dot h-2 rounded-full bg-white/20 hover:bg-white/40 transition-all duration-500';
-      dot.style.width = '8px';
+      dot.type = 'button';
+      dot.className = 'case-dot' + (i === 0 ? ' is-active' : '');
+      dot.setAttribute('aria-label', 'Pilih kasus ' + (i + 1));
       dot.addEventListener('click', () => { currentCase = i; updateCarousel(); });
       dotsContainer.appendChild(dot);
     }
@@ -1472,57 +1434,15 @@
     updateCarousel(false);
     window.addEventListener('resize', () => updateCarousel(false));
 
-    // Drag to scroll carousel
-    casesContainer.addEventListener('mousedown', e => {
-      isDragging = true;
-      dragStartX = e.pageX;
-      casesContainer.style.transition = 'none';
-    });
-    window.addEventListener('mousemove', e => {
-      if (!isDragging) return;
-      const diff = e.pageX - dragStartX;
-      if (Math.abs(diff) > 5) e.preventDefault();
-    });
-    window.addEventListener('mouseup', e => {
-      if (!isDragging) return;
-      isDragging = false;
-      const diff = e.pageX - dragStartX;
-      if (diff < -60) nextCase();
-      else if (diff > 60) prevCase();
-      else updateCarousel();
-    });
-
-    // Touch support
-    let touchStartX = 0;
-    casesContainer.addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].screenX; }, { passive: true });
-    casesContainer.addEventListener('touchend', e => {
-      const diff = touchStartX - e.changedTouches[0].screenX;
-      if (Math.abs(diff) > 50) { diff > 0 ? nextCase() : prevCase(); }
-    }, { passive: true });
-
-    // Keyboard navigation
-    document.addEventListener('keydown', e => {
-      if (e.key === 'ArrowRight') nextCase();
-      if (e.key === 'ArrowLeft') prevCase();
-    });
-
-    // Auto-play carousel
-    let autoPlay = setInterval(nextCase, 6000);
-    const carouselSection = document.getElementById('kasus');
-    carouselSection.addEventListener('mouseenter', () => clearInterval(autoPlay));
-    carouselSection.addEventListener('mouseleave', () => { autoPlay = setInterval(nextCase, 6000); });
-
-    // ── Blueprint Modal Functions ──
+    // Blueprint Modal Functions
     window.bukaModalBlueprint = function(slot) {
       const modal = document.getElementById('modal-blueprint');
       if (modal) {
         modal.classList.remove('hidden');
+        document.querySelectorAll('.bp-slot-box').forEach(el => el.classList.remove('is-highlighted'));
         if (slot) {
           const slotEl = document.getElementById('bp-slot-' + slot.toLowerCase());
-          if (slotEl) {
-            slotEl.classList.add('ring-2', 'ring-electric', 'scale-105');
-            setTimeout(() => slotEl.classList.remove('ring-2', 'ring-electric', 'scale-105'), 2000);
-          }
+          if (slotEl) slotEl.classList.add('is-highlighted');
         }
       }
     };
@@ -1533,9 +1453,7 @@
         if (modal) modal.classList.add('hidden');
       }
     };
-
   })();
   </script>
-
 </body>
 </html>

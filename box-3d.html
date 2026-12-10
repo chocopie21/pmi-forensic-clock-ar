@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Forensic Clock AR — 3D Boardgame Box &amp; Board Viewer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <style>
+    :root {
+      --bg-stage: #070b13;
+      --surface: rgba(11, 17, 29, 0.82);
+      --surface-solid: #0c1322;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.48);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.15);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #121c30 0%, #070b13 68%, #04070d 100%);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    #viewport {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    #viewport:active { cursor: grabbing; }
+
+    /* Top Header */
+    .topbar {
+      position: fixed;
+      top: 18px;
+      left: 20px;
+      right: 20px;
+      z-index: 20;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      pointer-events: none;
+    }
+
+    .brand-block {
+      pointer-events: auto;
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
+    }
+
+    .brand-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+    }
+
+    .brand-meta {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    .top-actions {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .pill-btn {
+      appearance: none;
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 9px 13px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: border-color 0.16s ease, background 0.16s ease, transform 0.12s ease;
+      text-decoration: none;
+    }
+    .pill-btn:hover {
+      border-color: rgba(148, 163, 184, 0.38);
+      background: rgba(19, 29, 48, 0.92);
+    }
+    .pill-btn:active { transform: scale(0.97); }
+    .pill-btn.active {
+      border-color: var(--border-strong);
+      background: var(--accent-soft);
+      color: #e0f2fe;
+    }
+    .pill-btn.primary {
+      background: #0284c7;
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .pill-btn.primary:hover {
+      background: #0369a1;
+    }
+
+    /* Spec Drawer (right side, compact) */
+    .spec-panel {
+      position: fixed;
+      top: 76px;
+      right: 20px;
+      z-index: 18;
+      width: 248px;
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .spec-panel.collapsed {
+      opacity: 0;
+      transform: translateY(-6px);
+      pointer-events: none;
+    }
+
+    .spec-heading {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .spec-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .spec-key { color: var(--text-secondary); }
+    .spec-val { color: var(--text-primary); font-weight: 500; text-align: right; }
+
+    .slider-group {
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .slider-label strong { color: var(--accent); font-weight: 600; }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      background: rgba(148, 163, 184, 0.24);
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #0b111d;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+    }
+
+    .cam-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      padding-top: 4px;
+    }
+    .cam-btn {
+      appearance: none;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 6px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .cam-btn:hover {
+      color: var(--text-primary);
+      border-color: rgba(148, 163, 184, 0.35);
+    }
+
+    /* Bottom Dock */
+    .dock-wrap {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      max-width: calc(100vw - 24px);
+    }
+
+    .hint-line {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      background: rgba(7, 11, 19, 0.65);
+      padding: 4px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .stage-dock {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px;
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+      overflow-x: auto;
+      max-width: 100%;
+    }
+
+    .stage-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 9px 15px;
+      border-radius: 9px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+    }
+    .stage-btn:hover {
+      color: var(--text-primary);
+      background: rgba(148, 163, 184, 0.08);
+    }
+    .stage-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--border-strong);
+      color: #f0f9ff;
+      font-weight: 600;
+    }
+
+    /* Loading Overlay */
+    #loader {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: #070b13;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      transition: opacity 0.35s ease;
+    }
+    #loader.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .spinner {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(56, 189, 248, 0.18);
+      border-top-color: var(--accent);
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #loader-text { font-size: 13px; color: var(--text-secondary); }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 96px;
+      left: 50%;
+      transform: translateX(-50%) translateY(8px);
+      z-index: 30;
+      background: #0f172a;
+      border: 1px solid var(--border-strong);
+      color: #e0f2fe;
+      font-size: 12.5px;
+      padding: 8px 14px;
+      border-radius: 9px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 720px) {
+      .topbar { top: 12px; left: 12px; right: 12px; }
+      .brand-block { padding: 9px 12px; }
+      .brand-title { font-size: 15px; }
+      .spec-panel { display: none; }
+      .spec-panel.mobile-open {
+        display: flex;
+        top: auto;
+        bottom: 84px;
+        right: 12px;
+        left: 12px;
+        width: auto;
+      }
+      .hint-line { display: none; }
+      .stage-btn { padding: 8px 11px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="loader">
+    <div class="spinner"></div>
+    <div id="loader-text">Menyiapkan model 3D &amp; tekstur box...</div>
+  </div>
+
+  <div id="viewport" aria-label="Tampilan 3D interaktif box boardgame Forensic Clock AR"></div>
+
+  <header class="topbar">
+    <div class="brand-block">
+      <div class="brand-title">Forensic Clock: A.U.T.O.P.S.Y</div>
+      <div class="brand-meta">Box Rigid 30 × 30 × 5 cm &middot; Papan Utama Lipat 2 (40,6 × 27,9 cm)</div>
+    </div>
+
+    <div class="top-actions">
+      <button type="button" class="pill-btn" id="btn-finish" title="Ganti jenis laminasi permukaan">
+        <span id="finish-label">Finish: Matte + Spot UV</span>
+      </button>
+      <button type="button" class="pill-btn" id="btn-autorotate">
+        <span id="rotate-label">Putar Otomatis</span>
+      </button>
+      <button type="button" class="pill-btn" id="btn-spec-toggle">Detail</button>
+      <button type="button" class="pill-btn primary" id="btn-export-glb">Unduh .GLB</button>
+    </div>
+  </header>
+
+  <aside class="spec-panel collapsed" id="spec-panel">
+    <div class="spec-heading">Spesifikasi Fisik Box</div>
+    <div class="spec-row"><span class="spec-key">Dimensi Luar</span><span class="spec-val">30 × 30 × 5 cm</span></div>
+    <div class="spec-row"><span class="spec-key">Konstruksi</span><span class="spec-val">Tutup Lepas (2-Piece)</span></div>
+    <div class="spec-row"><span class="spec-key">Tebal Greyboard</span><span class="spec-val">2,5 mm Rigid</span></div>
+    <div class="spec-row"><span class="spec-key">Papan Terbentang</span><span class="spec-val">40,6 × 27,9 cm</span></div>
+    <div class="spec-row"><span class="spec-key">Papan Dilipat 2</span><span class="spec-val">20,3 × 27,9 cm</span></div>
+
+    <div class="slider-group">
+      <div class="slider-label">
+        <span>Buka Tutup Box</span>
+        <strong id="val-lid">0%</strong>
+      </div>
+      <input type="range" id="slider-lid" min="0" max="100" value="0" />
+    </div>
+
+    <div class="slider-group">
+      <div class="slider-label">
+        <span>Bentangkan Papan (Lipat 2)</span>
+        <strong id="val-board">0%</strong>
+      </div>
+      <input type="range" id="slider-board" min="0" max="100" value="0" />
+    </div>
+
+    <div class="slider-group">
+      <div class="slider-label"><span>Sudut Kamera</span></div>
+      <div class="cam-grid">
+        <button type="button" class="cam-btn" data-cam="iso">Isometrik</button>
+        <button type="button" class="cam-btn" data-cam="top">Tampak Atas</button>
+        <button type="button" class="cam-btn" data-cam="bottom">Bawah Box</button>
+        <button type="button" class="cam-btn" data-cam="side">Samping</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="dock-wrap">
+    <div class="hint-line">Geser untuk memutar 360° &middot; Scroll untuk zoom &middot; Klik kanan untuk geser</div>
+    <nav class="stage-dock" aria-label="Mode tampilan box">
+      <button type="button" class="stage-btn active" data-stage="closed">Box Tertutup</button>
+      <button type="button" class="stage-btn" data-stage="open">Buka Box (Papan Terlipat)</button>
+      <button type="button" class="stage-btn" data-stage="unfolded">Bentangkan Papan Utama</button>
+      <button type="button" class="stage-btn" data-stage="exploded">Tampilan Exploded</button>
+    </nav>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+    import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+
+    // 1 unit = 10 cm -> 30 x 30 x 5 cm box = 3.0 x 3.0 x 0.5 units
+    const CM = 0.1;
+    const BOX_W = 30.0 * CM;       // 3.00
+    const BOX_D = 30.0 * CM;       // 3.00
+    const BOX_H = 5.0 * CM;        // 0.50
+    const WALL = 0.26 * CM;        // 2.6 mm rigid greyboard
+
+    // Telescope lid drops 4.3 cm over 4.6 cm base (matches side artwork ~7:1 ratio)
+    const LID_H = 4.35 * CM;
+    const BASE_W = 29.4 * CM;
+    const BASE_D = 29.4 * CM;
+    const BASE_H = 4.6 * CM;
+
+    // Main board: aspect ratio 1024 / 704 = 1.4545 -> 40.6 x 27.9 cm unfolded
+    // Folded in 2 vertically -> 20.3 x 27.9 cm (fits cleanly inside 28.88 x 28.88 cm inner base cavity)
+    const BOARD_FULL_W = 40.6 * CM;
+    const BOARD_HALF_W = BOARD_FULL_W * 0.5; // 20.3 cm
+    const BOARD_D = 27.9 * CM;
+    const BOARD_T = 0.28 * CM;               // 2.8 mm mounted board panel
+
+    const viewport = document.getElementById('viewport');
+    const loaderEl = document.getElementById('loader');
+    const loaderText = document.getElementById('loader-text');
+    const toastEl = document.getElementById('toast');
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2600);
+    }
+
+    // Renderer
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    viewport.appendChild(renderer.domElement);
+
+    // Scene & Studio Environment
+    const scene = new THREE.Scene();
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = envTex;
+    scene.environmentIntensity = 0.56;
+
+    // Camera
+    const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.05, 60);
+    camera.position.set(4.1, 3.5, 4.5);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 1.8;
+    controls.maxDistance = 14.0;
+    controls.maxPolarAngle = Math.PI * 0.94;
+    controls.target.set(0, 0.25, 0);
+    controls.update();
+
+    // Studio Lighting (Key softbox + Cool rim + Warm subtle fill)
+    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x0b1220, 0.52);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfffaf2, 1.45);
+    keyLight.position.set(5.4, 8.2, 5.6);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 1;
+    keyLight.shadow.camera.far = 22;
+    const sc = 5.5;
+    keyLight.shadow.camera.left = -sc;
+    keyLight.shadow.camera.right = sc;
+    keyLight.shadow.camera.top = sc;
+    keyLight.shadow.camera.bottom = -sc;
+    keyLight.shadow.bias = -0.0004;
+    keyLight.shadow.radius = 3.5;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.85);
+    rimLight.position.set(-5.5, 4.0, -4.5);
+    scene.add(rimLight);
+
+    const underFill = new THREE.DirectionalLight(0x94a3b8, 0.45);
+    underFill.position.set(0, -4.5, 2.5);
+    scene.add(underFill);
+
+    // Subtle Studio Tabletop & Contact Shadow Plane
+    const floorGeo = new THREE.CircleGeometry(14, 64);
+    const floorMat = new THREE.ShadowMaterial({ opacity: 0.42 });
+    const shadowFloor = new THREE.Mesh(floorGeo, floorMat);
+    shadowFloor.rotation.x = -Math.PI / 2;
+    shadowFloor.position.y = -0.002;
+    shadowFloor.receiveShadow = true;
+    scene.add(shadowFloor);
+
+    // Subtle calibrated studio grid ring under the product
+    const gridRingGeo = new THREE.RingGeometry(2.85, 2.865, 96);
+    const gridRingMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.14, side: THREE.DoubleSide });
+    const gridRing = new THREE.Mesh(gridRingGeo, gridRingMat);
+    gridRing.rotation.x = -Math.PI / 2;
+    gridRing.position.y = -0.001;
+    scene.add(gridRing);
+
+    // Texture Utilities
+    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+    function loadImage(url) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error(`Gagal memuat ${url}`));
+        img.src = url;
+      });
+    }
+
+    function createCanvasTexture(img, rotateDeg = 0, cropX = 0, cropW = 1) {
+      const sw = img.width * cropW;
+      const sh = img.height;
+      const sx = img.width * cropX;
+      const canvas = document.createElement('canvas');
+      const isRightAngle = Math.abs(rotateDeg) === 90;
+      canvas.width = Math.round(isRightAngle ? sh : sw);
+      canvas.height = Math.round(isRightAngle ? sw : sh);
+      const ctx = canvas.getContext('2d');
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.rotate((rotateDeg * Math.PI) / 180);
+      ctx.drawImage(img, sx, 0, sw, sh, -sw / 2, -sh / 2, sw, sh);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
+      tex.needsUpdate = true;
+      return { tex, canvas };
+    }
+
+    // Generate Spot UV Roughness Map: bright artwork / cyan graphics become glossy (~0.18), dark matte stays velvet (~0.72)
+    function createSpotUvRoughnessMap(sourceCanvas) {
+      const w = 512;
+      const h = Math.max(64, Math.round((sourceCanvas.height / sourceCanvas.width) * 512));
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(sourceCanvas, 0, 0, w, h);
+      const data = ctx.getImageData(0, 0, w, h);
+      const px = data.data;
+      for (let i = 0; i < px.length; i += 4) {
+        const lum = (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]) / 255;
+        // High lum (text, logo, radar lines) -> smooth glossy (~0.18 -> value 46)
+        // Low lum (dark navy cover) -> tactile matte (~0.72 -> value 184)
+        const rough = lum > 0.24 ? 0.18 + (1 - lum) * 0.15 : 0.72;
+        const v = Math.round(Math.min(1, Math.max(0.12, rough)) * 255);
+        px[i] = px[i + 1] = px[i + 2] = v;
+        px[i + 3] = 255;
+      }
+      ctx.putImageData(data, 0, 0);
+      const map = new THREE.CanvasTexture(c);
+      map.colorSpace = THREE.NoColorSpace;
+      map.anisotropy = maxAniso;
+      return map;
+    }
+
+    // Create subtle procedural back texture for the folded game board (bookcloth dark navy + subtle emblem)
+    // Drawn rotated 180deg so when rightHinge folds +180deg face-in inside the box, the title reads upright toward the viewer!
+    function createBoardBackingTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 704;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#070e1c';
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      // Linen micro-weave pattern
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.045)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < c.width; x += 6) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, c.height); ctx.stroke();
+      }
+      for (let y = 0; y < c.height; y += 6) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(c.width, y); ctx.stroke();
+      }
+
+      // Subtle border frame & blind-embossed typography (upright when folded inside box)
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.24)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(26, 26, c.width - 52, c.height - 52);
+
+      ctx.save();
+      ctx.translate(c.width / 2, c.height / 2);
+      ctx.rotate(Math.PI);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.34)';
+      ctx.font = '700 22px "Space Grotesk", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('FORENSIC CLOCK AR', 0, -10);
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.38)';
+      ctx.font = '500 13px Inter, sans-serif';
+      ctx.fillText('ANATOMICAL INVESTIGATION BOARD', 0, 18);
+      ctx.restore();
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
+      return tex;
+    }
+
+    // Create card deck top texture (decorative forensic cards inside the spare 8cm tray slot!)
+    function createCardDeckTexture(title, sub, accentHex) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 384;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#0a1426';
+      ctx.fillRect(0, 0, 256, 384);
+      ctx.strokeStyle = accentHex;
+      ctx.lineWidth = 5;
+      ctx.strokeRect(14, 14, 228, 356);
+      ctx.strokeStyle = 'rgba(148,163,184,0.18)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(24, 24, 208, 336);
+
+      ctx.beginPath();
+      ctx.arc(128, 152, 46, 0, Math.PI * 2);
+      ctx.strokeStyle = accentHex;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '700 20px "Space Grotesk", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(title, 128, 256);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '500 13px Inter, sans-serif';
+      ctx.fillText(sub, 128, 282);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
+      return tex;
+    }
+
+    // Root Product Group (exported cleanly to GLB)
+    const productRoot = new THREE.Group();
+    productRoot.name = 'ForensicClockAR_BoardgameSet';
+    scene.add(productRoot);
+
+    const printedMaterials = [];
+    let isSpotUvFinish = true;
+
+    // Animated Groups
+    const baseGroup = new THREE.Group();
+    baseGroup.name = 'BoxBase_Tray';
+    productRoot.add(baseGroup);
+
+    const lidGroup = new THREE.Group();
+    lidGroup.name = 'BoxLid_Cover';
+    productRoot.add(lidGroup);
+
+    const boardAssembly = new THREE.Group();
+    boardAssembly.name = 'MainBoard_BiFold';
+    productRoot.add(boardAssembly);
+
+    const leftHinge = new THREE.Group();
+    leftHinge.name = 'BoardHalf_Left';
+    const rightHinge = new THREE.Group();
+    rightHinge.name = 'BoardHalf_Right';
+    boardAssembly.add(leftHinge);
+    boardAssembly.add(rightHinge);
+
+    function makePrintedMat(map, spotUvMap) {
+      const mat = new THREE.MeshPhysicalMaterial({
+        map,
+        roughness: 1.0,
+        roughnessMap: spotUvMap || null,
+        metalness: 0.03,
+        clearcoat: spotUvMap ? 0.16 : 0.05,
+        clearcoatRoughness: 0.26
+      });
+      mat.userData.spotUvMap = spotUvMap || null;
+      printedMaterials.push(mat);
+      return mat;
+    }
+
+    const darkLinenMat = new THREE.MeshStandardMaterial({
+      color: 0x091121,
+      roughness: 0.78,
+      metalness: 0.05
+    });
+
+    const foamTrayMat = new THREE.MeshStandardMaterial({
+      color: 0x0b1220,
+      roughness: 0.92,
+      metalness: 0.02
+    });
+
+    const edgeBoardMat = new THREE.MeshStandardMaterial({
+      color: 0x0f1a2e,
+      roughness: 0.8,
+      metalness: 0.05
+    });
+
+    const clothHingeMat = new THREE.MeshStandardMaterial({
+      color: 0x070d18,
+      roughness: 0.88,
+      metalness: 0.02
+    });
+
+    // Helper: create wall box with shadows
+    function addMesh(parent, geo, mat, x = 0, y = 0, z = 0, name = '') {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      if (name) m.name = name;
+      parent.add(m);
+      return m;
+    }
+
+    async function buildProduct() {
+      const [topImg, botImg, frontImg, backImg, leftImg, rightImg, boardImg] = await Promise.all([
+        loadImage('assets/box3d/top.jpg'),
+        loadImage('assets/box3d/bottom.jpg'),
+        loadImage('assets/box3d/side-front.jpg'),
+        loadImage('assets/box3d/side-back.jpg'),
+        loadImage('assets/box3d/side-left.jpg'),
+        loadImage('assets/box3d/side-right.jpg'),
+        loadImage('assets/box3d/board-main.jpg')
+      ]);
+
+      const topC = createCanvasTexture(topImg, 0);
+      const botC = createCanvasTexture(botImg, 0);
+      const frontC = createCanvasTexture(frontImg, 0);
+      const backC = createCanvasTexture(backImg, 0);
+      // side-left image text reads bottom->top -> rotate +90deg CW so text reads horizontally upright!
+      const leftC = createCanvasTexture(leftImg, 90);
+      // side-right image text reads top->bottom -> rotate -90deg CCW so text reads horizontally upright!
+      const rightC = createCanvasTexture(rightImg, -90);
+
+      // Split board-main.jpg cleanly into Left half [0..0.5] and Right half [0.5..1.0]
+      const boardLeftC = createCanvasTexture(boardImg, 0, 0, 0.5);
+      const boardRightC = createCanvasTexture(boardImg, 0, 0.5, 0.5);
+      const boardBackTex = createBoardBackingTexture();
+
+      const topMat = makePrintedMat(topC.tex, createSpotUvRoughnessMap(topC.canvas));
+      const botMat = makePrintedMat(botC.tex, createSpotUvRoughnessMap(botC.canvas));
+      const frontMat = makePrintedMat(frontC.tex, createSpotUvRoughnessMap(frontC.canvas));
+      const backMat = makePrintedMat(backC.tex, createSpotUvRoughnessMap(backC.canvas));
+      const leftMat = makePrintedMat(leftC.tex, createSpotUvRoughnessMap(leftC.canvas));
+      const rightMat = makePrintedMat(rightC.tex, createSpotUvRoughnessMap(rightC.canvas));
+      const boardLeftMat = makePrintedMat(boardLeftC.tex, createSpotUvRoughnessMap(boardLeftC.canvas));
+      const boardRightMat = makePrintedMat(boardRightC.tex, createSpotUvRoughnessMap(boardRightC.canvas));
+      const boardBackMat = new THREE.MeshStandardMaterial({ map: boardBackTex, roughness: 0.78, metalness: 0.04 });
+
+      // ============================================================
+      // 1. BASE BOX TRAY (29.4 x 29.4 x 4.6 cm, HOLLOW 5-WALL RIGID)
+      // ============================================================
+      const floorThick = 0.28 * CM;
+      // Bottom slab (material index 3 is -Y face -> bottom.jpg!)
+      const bottomSlabMats = [darkLinenMat, darkLinenMat, foamTrayMat, botMat, darkLinenMat, darkLinenMat];
+      addMesh(baseGroup, new THREE.BoxGeometry(BASE_W, floorThick, BASE_D), bottomSlabMats, 0, floorThick * 0.5, 0, 'Base_BottomPlate');
+
+      // 4 Base Side Walls
+      const wallH = BASE_H - floorThick;
+      const wallY = floorThick + wallH * 0.5;
+      addMesh(baseGroup, new THREE.BoxGeometry(BASE_W, wallH, WALL), darkLinenMat, 0, wallY, BASE_D * 0.5 - WALL * 0.5, 'Base_WallFront');
+      addMesh(baseGroup, new THREE.BoxGeometry(BASE_W, wallH, WALL), darkLinenMat, 0, wallY, -BASE_D * 0.5 + WALL * 0.5, 'Base_WallBack');
+      addMesh(baseGroup, new THREE.BoxGeometry(WALL, wallH, BASE_D - WALL * 2), darkLinenMat, -BASE_W * 0.5 + WALL * 0.5, wallY, 0, 'Base_WallLeft');
+      addMesh(baseGroup, new THREE.BoxGeometry(WALL, wallH, BASE_D - WALL * 2), darkLinenMat, BASE_W * 0.5 - WALL * 0.5, wallY, 0, 'Base_WallRight');
+
+      // Interior Foam Insert Divider (separates the 20.3 x 27.9 cm Folded Board bay on the left from the 7.6 cm Cards/Tokens bay on the right!)
+      const innerW = BASE_W - WALL * 2; // 28.88 cm
+      const innerD = BASE_D - WALL * 2; // 28.88 cm
+      const boardBayX = -innerW * 0.5 + BOARD_HALF_W + 0.45 * CM; // Divider X position
+      const dividerH = 2.4 * CM;
+      addMesh(baseGroup, new THREE.BoxGeometry(0.45 * CM, dividerH, innerD - 0.2 * CM), foamTrayMat, boardBayX, floorThick + dividerH * 0.5, 0, 'Insert_Divider');
+
+      // Inner EVA raised cushion under folded board so board sits cleanly and is easy to lift
+      addMesh(baseGroup, new THREE.BoxGeometry(BOARD_HALF_W + 0.2 * CM, 0.35 * CM, innerD - 0.1 * CM), foamTrayMat, -innerW * 0.5 + (BOARD_HALF_W + 0.2 * CM) * 0.5, floorThick + 0.175 * CM, 0, 'Insert_BoardBed');
+
+      // Two decorative Forensic Card Decks seated neatly in the right-side tray compartment!
+      const deckX = boardBayX + 0.45 * CM + (innerW * 0.5 - boardBayX - 0.45 * CM) * 0.5;
+      const deckW = 6.2 * CM;
+      const deckD = 9.2 * CM;
+      const deckH = 1.6 * CM;
+      const cardEdgeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.72 });
+      const deck1Top = new THREE.MeshStandardMaterial({ map: createCardDeckTexture('KASUS TKP', '7 BERKAS FORENSIK', '#38bdf8'), roughness: 0.42 });
+      const deck2Top = new THREE.MeshStandardMaterial({ map: createCardDeckTexture('AR PROBE', 'KARTU TINDAKAN', '#10b981'), roughness: 0.42 });
+
+      addMesh(baseGroup, new THREE.BoxGeometry(deckW, deckH, deckD), [cardEdgeMat, cardEdgeMat, deck1Top, darkLinenMat, cardEdgeMat, cardEdgeMat], deckX, floorThick + deckH * 0.5, -5.6 * CM, 'Deck_KasusTKP');
+      addMesh(baseGroup, new THREE.BoxGeometry(deckW, deckH, deckD), [cardEdgeMat, cardEdgeMat, deck2Top, darkLinenMat, cardEdgeMat, cardEdgeMat], deckX, floorThick + deckH * 0.5, 5.6 * CM, 'Deck_KartuAR');
+
+      // ============================================================
+      // 2. TELESCOPE LID (30.0 x 30.0 x 4.35 cm, HOLLOW 5-WALL)
+      //    Local origin y=0 sits at the bottom rim of the lid
+      // ============================================================
+      const lidTopThick = 0.28 * CM;
+      const lidWallH = LID_H - lidTopThick;
+
+      // Top cover plate (index 2 is +Y -> top.jpg)
+      const lidTopMats = [edgeBoardMat, edgeBoardMat, topMat, darkLinenMat, edgeBoardMat, edgeBoardMat];
+      addMesh(lidGroup, new THREE.BoxGeometry(BOX_W, lidTopThick, BOX_D), lidTopMats, 0, LID_H - lidTopThick * 0.5, 0, 'Lid_TopCover');
+
+      // Front wall (+Z face = index 4 -> side-front.jpg)
+      const lidFrontMats = [edgeBoardMat, edgeBoardMat, edgeBoardMat, edgeBoardMat, frontMat, darkLinenMat];
+      addMesh(lidGroup, new THREE.BoxGeometry(BOX_W, lidWallH, WALL), lidFrontMats, 0, lidWallH * 0.5, BOX_D * 0.5 - WALL * 0.5, 'Lid_SideFront');
+
+      // Back wall (-Z face = index 5 -> side-back.jpg)
+      const lidBackMats = [edgeBoardMat, edgeBoardMat, edgeBoardMat, edgeBoardMat, darkLinenMat, backMat];
+      addMesh(lidGroup, new THREE.BoxGeometry(BOX_W, lidWallH, WALL), lidBackMats, 0, lidWallH * 0.5, -BOX_D * 0.5 + WALL * 0.5, 'Lid_SideBack');
+
+      // Left wall (-X face = index 1 -> side-left.jpg rotated upright)
+      const lidLeftMats = [darkLinenMat, leftMat, edgeBoardMat, edgeBoardMat, edgeBoardMat, edgeBoardMat];
+      addMesh(lidGroup, new THREE.BoxGeometry(WALL, lidWallH, BOX_D - WALL * 2), lidLeftMats, -BOX_W * 0.5 + WALL * 0.5, lidWallH * 0.5, 0, 'Lid_SideLeft');
+
+      // Right wall (+X face = index 0 -> side-right.jpg rotated upright)
+      const lidRightMats = [rightMat, darkLinenMat, edgeBoardMat, edgeBoardMat, edgeBoardMat, edgeBoardMat];
+      addMesh(lidGroup, new THREE.BoxGeometry(WALL, lidWallH, BOX_D - WALL * 2), lidRightMats, BOX_W * 0.5 - WALL * 0.5, lidWallH * 0.5, 0, 'Lid_SideRight');
+
+      // Subtle cyan foil hairline accent along top perimeter seam
+      const rimTrimGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(BOX_W + 0.002, LID_H + 0.002, BOX_D + 0.002));
+      const rimTrimMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.22 });
+      const rimTrim = new THREE.LineSegments(rimTrimGeo, rimTrimMat);
+      rimTrim.position.y = LID_H * 0.5;
+      lidGroup.add(rimTrim);
+
+      // ============================================================
+      // 3. BI-FOLD MAIN GAME BOARD (40.6 x 27.9 cm unfolded -> 20.3 x 27.9 cm folded!)
+      //    Hinge pivot is at local x=0, y=0.
+      //    Unfolded (angle=0): left half spans [-20.3, 0], right half spans [0, +20.3], artwork on +Y!
+      //    Folded (rightHinge.rotation.z = +PI): right half folds OVER left half face-to-face!
+      // ============================================================
+      const leftMats = [edgeBoardMat, edgeBoardMat, boardLeftMat, boardBackMat, edgeBoardMat, edgeBoardMat];
+      const rightMats = [edgeBoardMat, edgeBoardMat, boardRightMat, boardBackMat, edgeBoardMat, edgeBoardMat];
+
+      // Slight gap at center crease for clean folding without z-fighting
+      const creaseGap = 0.04 * CM;
+      addMesh(leftHinge, new THREE.BoxGeometry(BOARD_HALF_W - creaseGap, BOARD_T, BOARD_D), leftMats, -BOARD_HALF_W * 0.5, BOARD_T * 0.5, 0, 'Board_LeftPanel');
+      addMesh(rightHinge, new THREE.BoxGeometry(BOARD_HALF_W - creaseGap, BOARD_T, BOARD_D), rightMats, BOARD_HALF_W * 0.5, BOARD_T * 0.5, 0, 'Board_RightPanel');
+
+      // Center cloth hinge spine strip along the crease
+      addMesh(boardAssembly, new THREE.BoxGeometry(0.32 * CM, 0.06 * CM, BOARD_D), clothHingeMat, 0, 0.01 * CM, 0, 'Board_ClothSpine');
+
+      // Initial Pose: Closed Box (board folded neatly inside left bay of base tray)
+      applyAnimationState(0, 0, 0);
+
+      loaderEl.classList.add('hidden');
+    }
+
+    // Animation State Engine
+    // lidOpen: 0 (closed on base) -> 1 (lifted & resting beside/behind base)
+    // boardOut: 0 (folded inside base tray) -> 1 (lifted out & unfolded flat in front of box)
+    // explodeAmt: 0 -> 1 (studio exploded view)
+    const state = {
+      lidOpen: 0, targetLidOpen: 0,
+      boardOut: 0, targetBoardOut: 0,
+      explodeAmt: 0, targetExplode: 0,
+      autoRotate: false
+    };
+
+    const camAnim = {
+      active: false,
+      fromPos: new THREE.Vector3(),
+      toPos: new THREE.Vector3(),
+      fromTarget: new THREE.Vector3(),
+      toTarget: new THREE.Vector3(),
+      t: 1
+    };
+
+    function moveCameraTo(pos, target) {
+      camAnim.fromPos.copy(camera.position);
+      camAnim.toPos.set(pos[0], pos[1], pos[2]);
+      camAnim.fromTarget.copy(controls.target);
+      camAnim.toTarget.set(target[0], target[1], target[2]);
+      camAnim.t = 0;
+      camAnim.active = true;
+    }
+
+    function smoothstep(edge0, edge1, x) {
+      const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+      return t * t * (3 - 2 * t);
+    }
+
+    function applyAnimationState(lidT, boardT, expT) {
+      // Base stays at origin (0,0,0), except small shift back when board unfolds in front
+      const stageShiftZ = -boardT * 1.45;
+      baseGroup.position.set(0, 0, stageShiftZ);
+
+      // Lid animation:
+      // Closed: y = BOX_H - LID_H (0.65 cm above table -> base peek at bottom, total height exact 5.0 cm!)
+      const closedLidY = BOX_H - LID_H;
+      if (expT > 0.01) {
+        // Exploded vertical stack
+        lidGroup.position.set(0, closedLidY + expT * 2.25, stageShiftZ);
+        lidGroup.rotation.set(0, 0, 0);
+      } else {
+        // Phase 1 (0..0.45): Lift straight up off base
+        // Phase 2 (0.45..1.0): Glide to left-back of base and set down neatly angled
+        const lift = smoothstep(0, 0.45, lidT);
+        const slide = smoothstep(0.4, 1.0, lidT);
+        const setDown = smoothstep(0.65, 1.0, lidT);
+
+        const lx = -slide * 3.35;
+        const lz = stageShiftZ - slide * 0.25;
+        const ly = closedLidY + lift * 1.35 - setDown * (1.35 + closedLidY);
+        lidGroup.position.set(lx, Math.max(0, ly), lz);
+        lidGroup.rotation.set(0, slide * 0.14, 0);
+      }
+
+      // Folding Main Board animation:
+      // Seated inside base left bay: center of folded board (which is leftHinge [-BOARD_HALF_W, 0])
+      // So hinge (x=0 of boardAssembly) sits at x = -innerW/2 + BOARD_HALF_W + 0.12cm
+      const innerW = BASE_W - WALL * 2;
+      const seatedHingeX = -innerW * 0.5 + BOARD_HALF_W + 0.14 * CM;
+      const seatedY = 0.28 * CM + 0.35 * CM + 0.02 * CM; // above base floor + foam bed
+
+      if (expT > 0.01) {
+        // Exploded: board rises midway between base & lid and partially opens to show bi-fold hinge!
+        boardAssembly.position.set(seatedHingeX * (1 - expT), seatedY + expT * 1.12, stageShiftZ);
+        const foldAngle = THREE.MathUtils.lerp(Math.PI, 0.42, expT);
+        rightHinge.rotation.z = foldAngle;
+        rightHinge.position.y = (1 - Math.cos(foldAngle)) * 0.5 * BOARD_T * 1.15;
+        leftHinge.rotation.z = 0;
+      } else {
+        // Phase 1 (0..0.38): Lift folded board straight up out of tray
+        // Phase 2 (0.28..0.68): Glide forward onto tabletop in front of box
+        // Phase 3 (0.58..1.0): Unfold bi-fold hinge from 180deg (PI) -> 0deg flat!
+        const liftOut = smoothstep(0.0, 0.36, boardT);
+        const glideOut = smoothstep(0.24, 0.66, boardT);
+        const settle = smoothstep(0.54, 0.82, boardT);
+        const unfold = smoothstep(0.60, 1.0, boardT);
+
+        const bx = THREE.MathUtils.lerp(seatedHingeX, 0, glideOut);
+        const bz = THREE.MathUtils.lerp(stageShiftZ, 1.95, glideOut);
+        const by = seatedY + liftOut * 1.05 - settle * (seatedY + 1.05);
+
+        boardAssembly.position.set(bx, Math.max(0.002, by), bz);
+
+        // Folded = PI (right half lies face-down on top of left half, zero clipping)
+        // Unfolded = 0 (flat 40.6 x 27.9 cm anatomical blueprint!)
+        const foldAngle = THREE.MathUtils.lerp(Math.PI, 0, unfold);
+        rightHinge.rotation.z = foldAngle;
+        // Compensate pivot height slightly when folded 180deg so both 2.8mm panels stack flush without interpenetration
+        rightHinge.position.y = Math.sin(foldAngle * 0.5) * BOARD_T * 2.02;
+        leftHinge.rotation.z = 0;
+      }
+    }
+
+    // UI Wiring
+    const sliderLid = document.getElementById('slider-lid');
+    const sliderBoard = document.getElementById('slider-board');
+    const valLid = document.getElementById('val-lid');
+    const valBoard = document.getElementById('val-board');
+    const stageBtns = document.querySelectorAll('.stage-btn');
+
+    function syncSlidersFromTargets() {
+      const lPct = Math.round(state.targetLidOpen * 100);
+      const bPct = Math.round(state.targetBoardOut * 100);
+      sliderLid.value = lPct;
+      sliderBoard.value = bPct;
+      valLid.textContent = `${lPct}%`;
+      valBoard.textContent = `${bPct}%`;
+    }
+
+    function setStage(stageName) {
+      stageBtns.forEach(b => b.classList.toggle('active', b.dataset.stage === stageName));
+      if (stageName === 'closed') {
+        state.targetLidOpen = 0;
+        state.targetBoardOut = 0;
+        state.targetExplode = 0;
+        moveCameraTo([4.1, 3.5, 4.5], [0, 0.25, 0]);
+      } else if (stageName === 'open') {
+        state.targetLidOpen = 1;
+        state.targetBoardOut = 0;
+        state.targetExplode = 0;
+        moveCameraTo([2.4, 5.1, 5.2], [-1.0, 0.2, 0]);
+      } else if (stageName === 'unfolded') {
+        state.targetLidOpen = 1;
+        state.targetBoardOut = 1;
+        state.targetExplode = 0;
+        moveCameraTo([0.2, 6.2, 7.2], [-0.35, 0.1, 0.75]);
+      } else if (stageName === 'exploded') {
+        state.targetLidOpen = 0;
+        state.targetBoardOut = 0;
+        state.targetExplode = 1;
+        moveCameraTo([4.8, 3.4, 5.3], [0, 1.1, 0]);
+      }
+      syncSlidersFromTargets();
+    }
+
+    stageBtns.forEach(btn => {
+      btn.addEventListener('click', () => setStage(btn.dataset.stage));
+    });
+
+    sliderLid.addEventListener('input', () => {
+      state.targetExplode = 0;
+      state.targetLidOpen = sliderLid.value / 100;
+      if (state.targetLidOpen < 0.5 && state.targetBoardOut > 0) {
+        state.targetBoardOut = 0;
+        sliderBoard.value = 0;
+        valBoard.textContent = '0%';
+      }
+      valLid.textContent = `${sliderLid.value}%`;
+      stageBtns.forEach(b => b.classList.remove('active'));
+    });
+
+    sliderBoard.addEventListener('input', () => {
+      state.targetExplode = 0;
+      state.targetBoardOut = sliderBoard.value / 100;
+      if (state.targetBoardOut > 0 && state.targetLidOpen < 1) {
+        state.targetLidOpen = 1;
+        sliderLid.value = 100;
+        valLid.textContent = '100%';
+      }
+      valBoard.textContent = `${sliderBoard.value}%`;
+      stageBtns.forEach(b => b.classList.remove('active'));
+    });
+
+    // Camera Presets
+    document.querySelectorAll('.cam-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const c = btn.dataset.cam;
+        if (c === 'iso') moveCameraTo([3.9, 3.3, 4.3], [0, 0.25, 0]);
+        else if (c === 'top') moveCameraTo([0.01, 6.6, 0.25], [0, 0.15, state.targetBoardOut > 0.5 ? 0.5 : 0]);
+        else if (c === 'bottom') moveCameraTo([0.1, -5.2, 1.4], [0, 0.2, 0]);
+        else if (c === 'side') moveCameraTo([5.4, 1.0, 0.1], [0, 0.25, 0]);
+      });
+    });
+
+    // Finish Toggle
+    const btnFinish = document.getElementById('btn-finish');
+    const finishLabel = document.getElementById('finish-label');
+    btnFinish.addEventListener('click', () => {
+      isSpotUvFinish = !isSpotUvFinish;
+      printedMaterials.forEach(m => {
+        if (isSpotUvFinish) {
+          m.roughness = 1.0;
+          m.roughnessMap = m.userData.spotUvMap;
+          m.clearcoat = 0.16;
+          m.clearcoatRoughness = 0.26;
+        } else {
+          m.roughness = 0.22;
+          m.roughnessMap = null;
+          m.clearcoat = 0.72;
+          m.clearcoatRoughness = 0.12;
+        }
+        m.needsUpdate = true;
+      });
+      finishLabel.textContent = isSpotUvFinish ? 'Finish: Matte + Spot UV' : 'Finish: Glossy Lamination';
+      btnFinish.classList.toggle('active', !isSpotUvFinish);
+    });
+
+    // Auto-rotate Toggle
+    const btnRotate = document.getElementById('btn-autorotate');
+    btnRotate.addEventListener('click', () => {
+      state.autoRotate = !state.autoRotate;
+      controls.autoRotate = state.autoRotate;
+      controls.autoRotateSpeed = 1.3;
+      btnRotate.classList.toggle('active', state.autoRotate);
+    });
+
+    // Spec Panel Toggle
+    const specPanel = document.getElementById('spec-panel');
+    const btnSpecToggle = document.getElementById('btn-spec-toggle');
+    btnSpecToggle.addEventListener('click', () => {
+      if (window.innerWidth <= 720) {
+        specPanel.classList.toggle('mobile-open');
+      } else {
+        specPanel.classList.toggle('collapsed');
+      }
+    });
+
+    // Export .GLB
+    const btnExport = document.getElementById('btn-export-glb');
+    btnExport.addEventListener('click', () => {
+      showToast('Menyiapkan file 3D (.glb)...');
+      const exporter = new GLTFExporter();
+      exporter.parse(
+        productRoot,
+        (result) => {
+          const blob = new Blob([result], { type: 'model/gltf-binary' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'forensic-clock-ar-box-3d.glb';
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          showToast('Berhasil mengunduh forensic-clock-ar-box-3d.glb');
+        },
+        (err) => {
+          console.error(err);
+          showToast('Gagal mengekspor GLB');
+        },
+        { binary: true }
+      );
+    });
+
+    // Resize
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Expose hook for automated inspection
+    window.__setStage = setStage;
+    window.__moveCam = moveCameraTo;
+
+    // Render Loop
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const speed = 1 - Math.exp(-5.5 * dt);
+
+      state.lidOpen += (state.targetLidOpen - state.lidOpen) * speed;
+      state.boardOut += (state.targetBoardOut - state.boardOut) * speed;
+      state.explodeAmt += (state.targetExplode - state.explodeAmt) * speed;
+      applyAnimationState(state.lidOpen, state.boardOut, state.explodeAmt);
+
+      if (camAnim.active) {
+        camAnim.t = Math.min(1, camAnim.t + dt * 1.8);
+        const ease = camAnim.t * camAnim.t * (3 - 2 * camAnim.t);
+        camera.position.lerpVectors(camAnim.fromPos, camAnim.toPos, ease);
+        controls.target.lerpVectors(camAnim.fromTarget, camAnim.toTarget, ease);
+        if (camAnim.t >= 1) camAnim.active = false;
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    buildProduct()
+      .then(() => animate())
+      .catch((err) => {
+        console.error(err);
+        loaderText.textContent = 'Gagal memuat tekstur 3D: ' + err.message;
+      });
+  </script>
+</body>
+</html>

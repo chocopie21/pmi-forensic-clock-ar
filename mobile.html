@@ -79,12 +79,16 @@
             0% { transform: scale(0.9); opacity: 1; }
             100% { transform: scale(1.4); opacity: 0; }
         }
+        .pulse-active {
+            position: relative;
+        }
         .pulse-active::after {
             content: '';
-            position: absolute; inset: -3px;
+            position: absolute; inset: -2px;
             border-radius: inherit;
             border: 2px solid #3B82F6;
             animation: pulse-ring 1.4s ease-out infinite;
+            pointer-events: none;
         }
 
         .corner-tick-mobile::before {
@@ -93,6 +97,7 @@
             width: 8px; height: 8px;
             border-top: 2px solid #3B82F6;
             border-left: 2px solid #3B82F6;
+            pointer-events: none;
         }
         .corner-tick-mobile::after {
             content: '';
@@ -100,6 +105,7 @@
             width: 8px; height: 8px;
             border-bottom: 2px solid #3B82F6;
             border-right: 2px solid #3B82F6;
+            pointer-events: none;
         }
 
         /* Safe area support for iOS Notch and Android gesture bar */
@@ -335,13 +341,30 @@
             </button>
         </div>
 
+        <!-- Inline Camera HTTP / Permission Notice -->
+        <div id="cam-notice-banner" class="hidden bg-slate-950 border-b border-amber-500/40 px-3 py-1.5 text-[10px] font-mono text-slate-200 flex items-center justify-between gap-2 z-30 shrink-0">
+            <div class="min-w-0 leading-snug">
+                <span id="cam-notice-text" class="text-amber-300 font-semibold block truncate">Kamera fisik butuh HTTPS. Mode Simulasi Optik aktif.</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <a id="cam-https-link" href="https://chocopie21.github.io/pmi-forensic-clock-ar/mobile.html" target="_blank" rel="noopener" class="hidden px-2 py-0.5 rounded bg-signal text-white font-bold text-[9px] uppercase tracking-wider">HTTPS ↗</a>
+                <button type="button" onclick="tutupCamNotice()" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] cursor-pointer" aria-label="Tutup pemberitahuan kamera">✕</button>
+            </div>
+        </div>
+
         <!-- ═════════════════════════════════════════════════════════════
              MAIN OPTICAL RETICLE & VIEWPORT (AUTO FLEX-1, ZERO OVERFLOW)
         ══════════════════════════════════════════════════════════════ -->
         <main class="flex-1 min-h-0 bg-grid-reticle relative flex flex-col justify-center items-center p-2 sm:p-3 overflow-hidden" id="viewport-container">
             
             <!-- Optional Real Camera Stream Background -->
-            <video id="camera-stream" autoplay playsinline muted class="absolute inset-0 w-full h-full object-cover z-0 hidden opacity-35 pointer-events-none"></video>
+            <video id="camera-stream" autoplay playsinline muted class="absolute inset-0 w-full h-full object-cover z-0 hidden opacity-45 pointer-events-none"></video>
+
+            <!-- Simulated Optical AR Feed Fallback (for HTTP / No-Hardware Contexts) -->
+            <div id="camera-sim-feed" class="hidden absolute inset-0 z-0 pointer-events-none overflow-hidden">
+                <div class="w-full h-full opacity-35" style="background: radial-gradient(circle at 50% 45%, rgba(16, 185, 129, 0.22), rgba(5, 8, 14, 0.92) 72%), repeating-linear-gradient(0deg, rgba(59, 130, 246, 0.08) 0px, rgba(59, 130, 246, 0.08) 1px, transparent 1px, transparent 18px);"></div>
+                <div class="absolute top-2 left-3 text-[8px] font-mono text-amber-400/85 tracking-widest uppercase">OPTICAL SIM // IR OVERLAY ACTIVE</div>
+            </div>
 
             <!-- Precision Laser Scanline -->
             <div class="absolute left-0 w-full h-0.5 bg-signal/70 shadow-[0_0_12px_#3B82F6] anim-laser z-10 pointer-events-none"></div>
@@ -529,22 +552,22 @@
 
             <!-- 4 Precise Technical Buttons (Clickable, Normalized Keys) -->
             <div class="grid grid-cols-4 gap-1 sm:gap-1.5 font-mono">
-                <button onclick="selectProbe('KEPALA')" id="btn-probe-KEPALA" class="probe-selector bg-tactical-base hover:bg-slate-800 border border-tactical-border py-1.5 sm:py-2 px-1 rounded text-center transition flex flex-col items-center cursor-pointer active:scale-95">
+                <button type="button" onclick="selectProbe('KEPALA')" id="btn-probe-KEPALA" class="probe-selector relative bg-tactical-base hover:bg-slate-800 border border-tactical-border py-1.5 sm:py-2 px-1 rounded text-center transition flex flex-col items-center cursor-pointer active:scale-95">
                     <span class="text-[9px] sm:text-[10px] font-black text-white block">[CRN-01]</span>
                     <span class="text-[7.5px] sm:text-[8px] text-slate-400 block tracking-tighter uppercase mt-0.5 truncate w-full">CRANIUM</span>
                 </button>
 
-                <button onclick="selectProbe('DADA')" id="btn-probe-DADA" class="probe-selector bg-tactical-base hover:bg-slate-800 border border-tactical-border py-1.5 sm:py-2 px-1 rounded text-center transition flex flex-col items-center cursor-pointer active:scale-95">
+                <button type="button" onclick="selectProbe('DADA')" id="btn-probe-DADA" class="probe-selector relative bg-tactical-base hover:bg-slate-800 border border-tactical-border py-1.5 sm:py-2 px-1 rounded text-center transition flex flex-col items-center cursor-pointer active:scale-95">
                     <span class="text-[9px] sm:text-[10px] font-black text-white block">[THX-02]</span>
                     <span class="text-[7.5px] sm:text-[8px] text-slate-400 block tracking-tighter uppercase mt-0.5 truncate w-full">BLANCH</span>
                 </button>
 
-                <button onclick="selectProbe('ABDOMEN')" id="btn-probe-ABDOMEN" class="probe-selector bg-tactical-base hover:bg-slate-800 border border-tactical-border py-1.5 sm:py-2 px-1 rounded text-center transition flex flex-col items-center cursor-pointer active:scale-95">
+                <button type="button" onclick="selectProbe('ABDOMEN')" id="btn-probe-ABDOMEN" class="probe-selector relative bg-tactical-base hover:bg-slate-800 border border-tactical-border py-1.5 sm:py-2 px-1 rounded text-center transition flex flex-col items-center cursor-pointer active:scale-95">
                     <span class="text-[9px] sm:text-[10px] font-black text-white block">[ABD-03]</span>
                     <span class="text-[7.5px] sm:text-[8px] text-slate-400 block tracking-tighter uppercase mt-0.5 truncate w-full">CAECUM</span>
                 </button>
 
-                <button onclick="selectProbe('PELVIS')" id="btn-probe-PELVIS" class="probe-selector bg-signal/15 border border-signal py-1.5 sm:py-2 px-1 rounded text-center transition flex flex-col items-center cursor-pointer active:scale-95 pulse-active">
+                <button type="button" onclick="selectProbe('PELVIS')" id="btn-probe-PELVIS" class="probe-selector relative bg-signal/15 border border-signal py-1.5 sm:py-2 px-1 rounded text-center transition flex flex-col items-center cursor-pointer active:scale-95 pulse-active">
                     <span class="text-[9px] sm:text-[10px] font-black text-white block">[PLV-04]</span>
                     <span class="text-[7.5px] sm:text-[8px] text-slate-400 block tracking-tighter uppercase mt-0.5 truncate w-full">THERMAL</span>
                 </button>
@@ -831,6 +854,7 @@
 
             connectMQTT(activeRoomCode, 0);
             connectPeerJS(activeRoomCode);
+            initVpsRelayMobile(activeRoomCode);
 
             if (pingInterval) clearInterval(pingInterval);
             pingInterval = setInterval(() => {
@@ -838,6 +862,40 @@
                     kirimPesanKeDashboard({ tipe: 'CONNECT_REQUEST', room: activeRoomCode });
                 }
             }, 2500);
+        }
+
+        const isVpsMobile = window.location.hostname.includes('sslip.io') || window.location.hostname === '202.10.47.91';
+        let vpsMobSince = Date.now() - 5000;
+        let vpsMobTimer = null;
+
+        function initVpsRelayMobile(room) {
+            if (!isVpsMobile || !room || room === 'PMI-AUTO') return;
+            if (vpsMobTimer) clearInterval(vpsMobTimer);
+            postToVpsMobile({ tipe: 'CONNECT_REQUEST', room: room });
+            vpsMobTimer = setInterval(async () => {
+                try {
+                    const res = await fetch(`telemetry.php?action=poll&target=mobile&room=${encodeURIComponent(room)}&since=${vpsMobSince}`, { cache: 'no-store' });
+                    if (!res.ok) return;
+                    const json = await res.json();
+                    if (json && Array.isArray(json.events)) {
+                        json.events.forEach(ev => {
+                            if (ev.ts > vpsMobSince) vpsMobSince = ev.ts;
+                            if (ev.data) handleIncoming(ev.data, 'VPS Relay');
+                        });
+                    }
+                } catch(e) {}
+            }, 1200);
+        }
+
+        function postToVpsMobile(payload) {
+            if (!isVpsMobile || !activeRoomCode || activeRoomCode === 'PMI-AUTO') return;
+            try {
+                fetch(`telemetry.php?room=${encodeURIComponent(activeRoomCode)}&dir=m2d`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                }).catch(() => {});
+            } catch(e) {}
         }
 
         channel.onmessage = (e) => { handleIncoming(e.data, 'Lokal Tab'); };
@@ -1012,6 +1070,7 @@
             if (mqttClient && mqttClient.connected) {
                 try { mqttClient.publish(`pmi-forensic/room/${activeRoomCode}/m2d`, JSON.stringify(payload)); } catch(e) {}
             }
+            postToVpsMobile(payload);
         }
 
         // ═════════════════════════════════════════════════════════════
@@ -1044,13 +1103,13 @@
 
             // Update probe selector button highlights across all button IDs
             document.querySelectorAll('.probe-selector').forEach(btn => {
-                btn.className = 'probe-selector bg-tactical-base hover:bg-slate-800 border border-tactical-border py-1.5 sm:py-2 px-1 rounded text-center transition flex flex-col items-center cursor-pointer active:scale-95';
+                btn.className = 'probe-selector relative bg-tactical-base hover:bg-slate-800 border border-tactical-border py-1.5 sm:py-2 px-1 rounded text-center transition flex flex-col items-center cursor-pointer active:scale-95';
             });
 
             // Target either btn-probe-KEPALA or btn-probe-CRANIUM
             const activeBtn = document.getElementById(`btn-probe-${slot}`) || document.getElementById(`btn-probe-${rawKey}`);
             if (activeBtn) {
-                activeBtn.className = 'probe-selector bg-signal/15 border border-signal py-1.5 sm:py-2 px-1 rounded text-center transition flex flex-col items-center cursor-pointer active:scale-95 pulse-active';
+                activeBtn.className = 'probe-selector relative bg-signal/15 border border-signal py-1.5 sm:py-2 px-1 rounded text-center transition flex flex-col items-center cursor-pointer active:scale-95 pulse-active';
             }
 
             const codeNames = {
@@ -1540,33 +1599,102 @@
         }
 
         // ═════════════════════════════════════════════════════════════
-        // REAL CAMERA STREAM TOGGLE
+        // REAL CAMERA STREAM TOGGLE (WITH HTTP / SECURE CONTEXT FALLBACK)
         // ═════════════════════════════════════════════════════════════
         let cameraStream = null;
-        async function toggleKamera() {
-            const video = document.getElementById('camera-stream');
+        let cameraSimActive = false;
+
+        function tutupCamNotice() {
+            const banner = document.getElementById('cam-notice-banner');
+            if (banner) banner.classList.add('hidden');
+        }
+
+        function aktivasiCamSimulasi(alasan, showHttpsLink) {
+            const simFeed = document.getElementById('camera-sim-feed');
             const dot = document.getElementById('cam-dot');
             const label = document.getElementById('cam-label');
+            const banner = document.getElementById('cam-notice-banner');
+            const noticeText = document.getElementById('cam-notice-text');
+            const httpsLink = document.getElementById('cam-https-link');
+            const actionLabel = document.getElementById('hud-status-action');
 
-            if (cameraStream) {
-                cameraStream.getTracks().forEach(t => t.stop());
-                cameraStream = null;
-                video.classList.add('hidden');
-                dot.className = 'w-1.5 h-1.5 rounded-full bg-slate-500';
-                label.textContent = 'CAM: OFF';
-            } else {
+            cameraSimActive = true;
+            if (simFeed) simFeed.classList.remove('hidden');
+            if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
+            if (label) label.textContent = 'CAM: SIM';
+            if (actionLabel) actionLabel.textContent = 'STATUS: OPTICAL SIM ACTIVE';
+
+            if (banner && noticeText) {
+                noticeText.textContent = alasan;
+                banner.classList.remove('hidden');
+            }
+            if (httpsLink) {
+                if (showHttpsLink) {
+                    const targetRoom = activeRoomCode && activeRoomCode !== 'PMI-AUTO' ? `?room=${encodeURIComponent(activeRoomCode)}&autostart=1` : '?autostart=1';
+                    httpsLink.href = `https://chocopie21.github.io/pmi-forensic-clock-ar/mobile.html${targetRoom}`;
+                    httpsLink.classList.remove('hidden');
+                } else {
+                    httpsLink.classList.add('hidden');
+                }
+            }
+            playBeepTone(780, 0.08);
+        }
+
+        async function toggleKamera() {
+            const video = document.getElementById('camera-stream');
+            const simFeed = document.getElementById('camera-sim-feed');
+            const dot = document.getElementById('cam-dot');
+            const label = document.getElementById('cam-label');
+            const actionLabel = document.getElementById('hud-status-action');
+
+            if (cameraStream || cameraSimActive) {
+                if (cameraStream) {
+                    cameraStream.getTracks().forEach(t => t.stop());
+                    cameraStream = null;
+                }
+                cameraSimActive = false;
+                if (video) {
+                    video.srcObject = null;
+                    video.classList.add('hidden');
+                }
+                if (simFeed) simFeed.classList.add('hidden');
+                tutupCamNotice();
+                if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-slate-500';
+                if (label) label.textContent = 'CAM: OFF';
+                if (actionLabel) actionLabel.textContent = 'STATUS: STANDBY';
+                return;
+            }
+
+            if (!window.isSecureContext || !navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+                aktivasiCamSimulasi('Kamera HP butuh HTTPS (link ini HTTP). Mode Optical Sim aktif.', !window.isSecureContext);
+                return;
+            }
+
+            try {
                 try {
                     cameraStream = await navigator.mediaDevices.getUserMedia({
-                        video: { facingMode: { ideal: 'environment' } }
+                        video: { facingMode: { ideal: 'environment' } },
+                        audio: false
                     });
-                    video.srcObject = cameraStream;
-                    video.classList.remove('hidden');
-                    dot.className = 'w-1.5 h-1.5 rounded-full bg-clinical';
-                    label.textContent = 'CAM: LIVE';
-                    playBeepTone(1000, 0.08);
-                } catch(err) {
-                    alert("Optical Hardware Notice: Akses kamera tidak dapat diaktifkan. Mode simulasi optik taktis tetap beroperasi penuh.");
+                } catch (constraintErr) {
+                    cameraStream = await navigator.mediaDevices.getUserMedia({
+                        video: true,
+                        audio: false
+                    });
                 }
+                video.setAttribute('playsinline', '');
+                video.muted = true;
+                video.srcObject = cameraStream;
+                video.classList.remove('hidden');
+                await video.play().catch(() => {});
+                tutupCamNotice();
+                if (simFeed) simFeed.classList.add('hidden');
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-clinical';
+                label.textContent = 'CAM: LIVE';
+                if (actionLabel) actionLabel.textContent = 'STATUS: CAMERA LIVE';
+                playBeepTone(1000, 0.08);
+            } catch (err) {
+                aktivasiCamSimulasi(`Izin/hardware kamera tidak tersedia (${err.name || 'Error'}). Mode Optical Sim aktif.`, false);
             }
         }
 
@@ -1626,7 +1754,7 @@
             if (screenId === 'probe') {
                 screenMenu.classList.add('hidden');
                 screenProbe.classList.remove('hidden');
-                if (!currentProbe) selectProbe('PELVIS');
+                selectProbe(activeProbe || 'PELVIS');
             } else {
                 screenProbe.classList.add('hidden');
                 screenMenu.classList.remove('hidden');
@@ -1741,12 +1869,18 @@
         initKoneksi(roomUrl);
         updateAppClock();
         updateMenuKasusDisplay();
-        selectProbe('PELVIS'); // Default into Pelvis Probe
+        const probeParam = urlParams.get('probe');
+        selectProbe(probeParam || 'PELVIS'); // Default into Pelvis Probe or deep-linked slot
 
         // If direct autostart requested via query param
         if (urlParams.get('autostart') === '1') {
             navigasiKeScreen('probe');
         }
+        const modalParam = urlParams.get('modal');
+        if (modalParam === 'kasus') bukaModalKasus();
+        else if (modalParam === 'panduan') bukaModalPanduan();
+        else if (modalParam === 'koneksi') bukaModalKoneksi();
+        else if (modalParam === 'tentang') bukaModalTentang();
     </script>
 </body>
 </html>
